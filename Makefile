@@ -1,4 +1,4 @@
-.PHONY: help install install-cpu install-cuda lock upgrade sync format format-check lint lint-ci lint-fix lint-loc lint-readme typecheck typecheck-fast typecheck-stop typecheck-fresh test test-fast test-unit test-integration test-cov test-cov-all test-all check ci-local precommit clean dev mcp-serve mcp-serve-http docker-build docker-up docker-down docker-logs bundle-validate bundle-publish-local cuda-check eval eval-baseline bench-ranking bench-ranking-validate
+.PHONY: help install install-cpu install-cuda lock upgrade sync format format-check lint lint-ci lint-fix lint-loc lint-readme lint-all typecheck typecheck-fast typecheck-stop typecheck-fresh test test-fast test-unit test-integration test-cov test-cov-all test-all check ci-local precommit clean dev mcp-serve mcp-serve-http docker-build docker-up docker-down docker-logs bundle-validate bundle-publish-local cuda-check eval eval-baseline bench-ranking bench-ranking-validate
 
 DOCKER_COMPOSE := $(shell if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then echo "docker compose"; elif command -v docker-compose >/dev/null 2>&1; then echo "docker-compose"; else echo "docker compose"; fi)
 
@@ -78,7 +78,7 @@ typecheck-fresh: ## Clear mypy cache and run typecheck
 	uv run mypy genereview_link server.py mcp_server.py
 
 test: ## Run tests quickly
-	uv run pytest tests -q
+	uv run pytest tests -q -m "not integration and not slow"
 
 test-fast: ## Run fast non-integration tests in parallel with pytest-xdist
 	uv run pytest tests -q -n auto -m "not integration and not slow"
@@ -98,6 +98,8 @@ test-cov-all: ## Run full test suite with coverage (includes integration; needs 
 test-all: test-cov ## Alias for full test run with coverage
 
 check: format lint ## Format and lint
+
+lint-all: format-check lint-ci lint-loc lint-readme typecheck-fast ## Run all non-pytest static checks
 
 ci-local: format-check lint-ci lint-loc lint-readme typecheck-fast test-unit ## Run fast local CI-equivalent checks (unit tests only)
 

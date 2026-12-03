@@ -4,6 +4,14 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
+## [5.5.2] - 2026-12-03
+
+- Emit canonical `_meta.pagination` (`total_count`, `has_more`, `next_cursor`) on `search_passages` responses (including `ids_only` mode) per Response-Envelope Standard v1 §5, omitting `pagination` when null.
+- Harden `DistributedRateLimiter` to reserve slots atomically under `flock` / `asyncio.Lock` without sleeping while holding locks, and clamp corrupted future/non-finite timestamps in the shared state file.
+- Guard `EutilsClient` redirects (`max_redirects=5`) with a host-allowlist request hook covering `EUTILS_BASE_URL` and NCBI hosts; replace deprecated `asyncio.iscoroutinefunction` with `inspect.iscoroutinefunction` in `logging_config.py`.
+- Refresh the pinned `python:3.14-slim` base image digest and simplify `docker/Dockerfile` (drop `--extra cpu` and redundant pip/torch pruning), declare `MCP_ALLOWED_ORIGINS` in `docker/docker-compose.npm.yml`, and drop `user: root` from `docker/docker-compose.dev.yml`.
+- Re-vendor fleet conformance gates (`behaviour.py` validates `untrusted_text` UTC-Z `retrieved_at`; `conformance.py` checks foreign `Origin` rejection on POST/OPTIONS); add `concurrency` to `container-release.yml`, add `make lint-all`, split CI into static checks + single coverage test run, pin/cache `uv` in `conformance.yml`, and set timeouts in `security.yml`.
+
 ## [5.5.1] - 2026-11-26
 
 - Error messages no longer echo the caller's raw input (GTS-CORE-TXT-04): an invalid `pmid`

@@ -90,6 +90,56 @@ async def test_search_passages_success_envelope_top_level_results() -> None:
     meta = body["_meta"]
     assert meta["tool"] == "search_passages"
     assert meta["unsafe_for_clinical_use"] is True
+    assert meta["pagination"] == {"total_count": 0, "has_more": False, "next_cursor": None}
+
+
+@pytest.mark.asyncio
+async def test_search_passages_emits_canonical_pagination_for_partial_page() -> None:
+    """search_passages emits additive _meta.pagination without removing top-level fields."""
+    from genereview_link.retrieval.repository import LexicalPassageRow, PassageRow
+
+    rows = [
+        LexicalPassageRow(
+            passage=PassageRow(
+                passage_id=f"NBK1247:000{i}",
+                nbk_id="NBK1247",
+                chapter_section="diagnosis",
+                heading_path="Diagnosis",
+                section_level=1,
+                chunk_index=i,
+                text=f"BRCA1 passage {i}",
+                chapter_title="HBOC",
+                gene_symbols=("BRCA1",),
+            ),
+            phrase_rank=0.9 - i * 0.1,
+            strict_rank=0.9 - i * 0.1,
+            recall_rank=0.9 - i * 0.1,
+            recall_overlap_count=1,
+            lexical_rank=0.9 - i * 0.1,
+            snippet=f"BRCA1 snippet {i}",
+        )
+        for i in range(4)
+    ]
+    mcp = await _build_mcp(search_passages=AsyncMock(return_value=rows))
+
+    async with Client(mcp) as client:
+        partial = await client.call_tool(
+            "search_passages", {"q": "BRCA1", "limit": 2, "rerank": "off"}
+        )
+        ids_only = await client.call_tool(
+            "search_passages",
+            {"q": "BRCA1", "limit": 2, "rerank": "off", "mode": "ids_only"},
+        )
+
+    for res in (partial, ids_only):
+        body = res.structured_content
+        assert body is not None
+        assert len(body["results"]) == 2
+        assert body["_meta"]["pagination"] == {
+            "total_count": 4,
+            "has_more": True,
+            "next_cursor": None,
+        }
 
 
 @pytest.mark.asyncio

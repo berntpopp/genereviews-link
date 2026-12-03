@@ -5,7 +5,7 @@
 FROM pgvector/pgvector:0.8.6-pg18@sha256:2ba9ca5f2e7daa0f0e7723cba1ee9167bab54efd3640516a44ac1a928dd67e7a AS pg18-client
 
 # --- Builder Stage ---
-FROM python:3.14-slim@sha256:0741d101873c12ab927e6f8653feb8862b9bd58771177acb1b885b95141f91b4 AS builder
+FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -30,10 +30,10 @@ COPY uv.lock pyproject.toml README.md ./
 # Use a digest-pinned uv binary so rebuilds are reproducible (no floating
 # `pip install uv`). Pin bumps are reviewed as an explicit digest change.
 COPY --from=ghcr.io/astral-sh/uv:0.8.7@sha256:1e26f9a868360eeb32500a35e05787ffff3402f01a8dc8168ef6aee44aef0aab /uv /usr/local/bin/uv
-RUN uv sync --frozen --no-dev --active --extra cpu
+RUN uv sync --frozen --no-dev --active
 
 # --- Prepared Stage ---
-FROM python:3.14-slim@sha256:0741d101873c12ab927e6f8653feb8862b9bd58771177acb1b885b95141f91b4 AS prepared
+FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS prepared
 
 # Keep the PostgreSQL client ABI, binaries, and versioned runtime data together with the
 # exact digest-pinned PG18/pgvector build stage.  Production must not resolve a mutable
@@ -110,11 +110,8 @@ COPY --chown=app:app ./docker/gunicorn_conf.py ./
 COPY ./docker/runtime-corpus-files.txt /tmp/runtime-corpus-files.txt
 COPY ./docker/runtime-prune-paths.txt /tmp/runtime-prune-paths.txt
 
-# Pin the base image's system pip (/usr/local) to an exact patched release so it
-# is not flagged by image scanners (CVE-2025-8869, CVE-2026-1703/3219/6357) and
-# the bootstrap stays reproducible, then install the project into the virtualenv.
-RUN /usr/local/bin/python -m pip install --no-cache-dir pip==26.1 && \
-    /opt/venv/bin/pip install . --no-deps && \
+# Install the project into the virtualenv (system/venv pip is removed right below).
+RUN /opt/venv/bin/pip install . --no-deps && \
     pg_dump --version | grep -Eq 'PostgreSQL\) 18\.' && \
     pg_restore --version | grep -Eq 'PostgreSQL\) 18\.' && \
     psql --version | grep -Eq 'PostgreSQL\) 18\.'
@@ -138,41 +135,6 @@ RUN /usr/local/bin/python -m pip install --no-cache-dir pip==26.1 && \
 RUN rm -rf /opt/venv/lib/python3.14/site-packages/onnxruntime/datasets \
            /opt/venv/lib/python3.14/site-packages/onnxruntime/transformers \
            /opt/venv/lib/python3.14/site-packages/onnxruntime/quantization \
-           /opt/venv/lib/python3.14/site-packages/nvidia \
-           /opt/venv/lib/python3.14/site-packages/nvidia_*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/triton \
-           /opt/venv/lib/python3.14/site-packages/triton-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/cuda \
-           /opt/venv/lib/python3.14/site-packages/cuda_*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/functorch \
-           /opt/venv/lib/python3.14/site-packages/hf_xet \
-           /opt/venv/lib/python3.14/site-packages/hf_xet-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/huggingface_hub \
-           /opt/venv/lib/python3.14/site-packages/huggingface_hub-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/joblib \
-           /opt/venv/lib/python3.14/site-packages/joblib-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/mpmath \
-           /opt/venv/lib/python3.14/site-packages/mpmath-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/networkx \
-           /opt/venv/lib/python3.14/site-packages/networkx-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/safetensors \
-           /opt/venv/lib/python3.14/site-packages/safetensors-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/scipy \
-           /opt/venv/lib/python3.14/site-packages/scipy-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/scipy.libs \
-           /opt/venv/lib/python3.14/site-packages/sentence_transformers \
-           /opt/venv/lib/python3.14/site-packages/sentence_transformers-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/sklearn \
-           /opt/venv/lib/python3.14/site-packages/scikit_learn-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/sympy \
-           /opt/venv/lib/python3.14/site-packages/sympy-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/threadpoolctl.py \
-           /opt/venv/lib/python3.14/site-packages/threadpoolctl-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/torch \
-           /opt/venv/lib/python3.14/site-packages/torch-*.dist-info \
-           /opt/venv/lib/python3.14/site-packages/torchgen \
-           /opt/venv/lib/python3.14/site-packages/transformers \
-           /opt/venv/lib/python3.14/site-packages/transformers-*.dist-info \
            /opt/venv/lib/python3.14/site-packages/docutils/writers/odf_odt \
            /opt/venv/lib/python3.14/site-packages/pkg_resources/tests \
            /usr/lib/x86_64-linux-gnu/perl/5.40.1/Data \

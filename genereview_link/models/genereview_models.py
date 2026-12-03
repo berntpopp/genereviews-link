@@ -369,20 +369,13 @@ class ResponseMeta(BaseModel):
     truncated: bool = False
     next_commands: list[dict[str, Any]] | None = None
     retrieved_at: str | None = None  # time of a live NCBI fetch; absent for corpus data
+    pagination: dict[str, Any] | None = None
 
     @model_serializer(mode="wrap")
     def _drop_null_next_commands(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Strip ``next_commands`` when it is None so the key is absent.
-
-        Other None-valued fields (notably ``corpus_version``) are preserved as
-        ``null`` because callers and existing tests rely on their presence as a
-        signal. ``next_commands`` is different: it is a hint, and a ``null``
-        sentinel is indistinguishable from "no hint" only when callers check
-        truthiness; clients that key-check would misinterpret a null as an
-        actionable affordance.
-        """
+        """Strip optional null metadata keys while preserving ``corpus_version``."""
         data: dict[str, Any] = handler(self)
-        for key in ("next_commands", "retrieved_at"):
+        for key in ("next_commands", "retrieved_at", "pagination"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data

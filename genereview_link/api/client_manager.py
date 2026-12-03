@@ -1,6 +1,8 @@
 """Client lifecycle management for EutilsClient with singleton pattern and distributed rate limiting."""
 
 import asyncio
+import fcntl
+import math
 import os
 import tempfile
 import threading
@@ -36,12 +38,9 @@ class DistributedRateLimiter:
         self.delay = 1.0 / requests_per_second
         self.shared_state_file = shared_state_file
         self._local_last_request = 0.0
-        # asyncio.Lock (NOT threading.Lock): wait_if_needed awaits asyncio.sleep
-        # while holding this lock. A threading.Lock held across an await
-        # deadlocks the single event loop — a second concurrent caller blocks the
-        # loop thread in .acquire() while the holder can never be resumed to
-        # release it. asyncio.Lock makes contenders yield cooperatively instead.
-        # Cross-process coordination is via the shared state file, not this lock.
+        self._local_next_allowed = 0.0
+        # asyncio.Lock guards the in-memory slot reservation only; callers never
+        # sleep while holding this lock or flock.
         self._lock = asyncio.Lock()
         self._shared_state_warning_emitted = False
         self._prepare_shared_state_file()
@@ -91,38 +90,57 @@ class DistributedRateLimiter:
             error=str(exc),
         )
 
-    async def _wait_local(self, current_time: float) -> None:
-        """Use in-memory timing for single-worker or degraded operation."""
-        time_since_last = current_time - self._local_last_request
-        if time_since_last < self.delay:
-            wait_time = self.delay - time_since_last
-            logger.debug(f"Rate limiting: waiting {wait_time:.3f}s")
-            await asyncio.sleep(wait_time)
-        self._local_last_request = time.time()
+    async def _reserve_local_slot(self) -> float:
+        """Reserve the next in-memory slot without sleeping under the lock."""
+        async with self._lock:
+            now = time.monotonic()
+            slot = max(now, self._local_next_allowed)
+            self._local_next_allowed = slot + self.delay
+            self._local_last_request = time.time()
+            return max(0.0, slot - now)
+
+    _MAX_FUTURE_SKEW_SECONDS = 60.0
+
+    def _reserve_shared_slot(self, state_file: str) -> float:
+        """Atomically reserve the next cross-process slot under flock (never sleeps)."""
+        with open(state_file, "a+", encoding="utf-8") as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                f.seek(0)
+                raw = f.read().strip()
+                try:
+                    next_allowed = float(raw) if raw else 0.0
+                except ValueError:
+                    next_allowed = 0.0
+                now = time.time()
+                max_allowed = now + max(self._MAX_FUTURE_SKEW_SECONDS, self.delay)
+                if not math.isfinite(next_allowed) or next_allowed > max_allowed:
+                    next_allowed = now
+                slot = max(now, next_allowed)
+                next_slot = min(slot + self.delay, max_allowed)
+                f.seek(0)
+                f.truncate()
+                f.write(str(next_slot))
+                f.flush()
+                return max(0.0, slot - now)
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
     async def wait_if_needed(self) -> None:
         """Wait if necessary to respect rate limits across all workers."""
-        async with self._lock:
-            current_time = time.time()
-
-            if not self.shared_state_file:
-                await self._wait_local(current_time)
-                return
-
+        state_file = self.shared_state_file
+        if state_file:
             try:
-                last_request_time = self._read_shared_state()
-                time_since_last = current_time - last_request_time
-
-                if time_since_last < self.delay:
-                    wait_time = self.delay - time_since_last
-                    logger.debug(f"Rate limiting (distributed): waiting {wait_time:.3f}s")
-                    await asyncio.sleep(wait_time)
-
-                self._write_shared_state(time.time())
-
+                wait_time = await asyncio.to_thread(self._reserve_shared_slot, state_file)
             except OSError as exc:
                 self._disable_shared_state(exc)
-                await self._wait_local(current_time)
+                wait_time = await self._reserve_local_slot()
+        else:
+            wait_time = await self._reserve_local_slot()
+
+        if wait_time > 0:
+            logger.debug(f"Rate limiting: waiting {wait_time:.3f}s")
+            await asyncio.sleep(wait_time)
 
     def _read_shared_state(self) -> float:
         """Read last request time from shared state file."""

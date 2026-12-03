@@ -48,6 +48,6 @@ def test_cpu_export_excludes_cuda_and_docker_selects_cpu() -> None:
     ).stdout.lower()
     assert "torch==2.15.0+cpu" in exported
     assert not any(name in exported for name in ("nvidia-", "cuda-", "triton=="))
-    assert "uv sync --frozen --no-dev --active --extra cpu" in (
-        ROOT / "docker" / "Dockerfile"
-    ).read_text(encoding="utf-8")
+    dockerfile = (ROOT / "docker" / "Dockerfile").read_text(encoding="utf-8")
+    assert "uv sync --frozen --no-dev --active\n" in dockerfile
+    assert "--extra cpu" not in dockerfile

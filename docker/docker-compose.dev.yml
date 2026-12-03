@@ -26,6 +26,4 @@ services:
         genereview-link serve --transport unified --host 0.0.0.0 --port 8000
       "
 
-    user: root
-
     working_dir: /home/app/web
