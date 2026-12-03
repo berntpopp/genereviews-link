@@ -10,14 +10,15 @@ import re
 import unicodedata
 import warnings
 import xml.etree.ElementTree as _StdET  # type-only import; parsing uses defusedxml
+from collections.abc import Awaitable, Callable
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from bs4 import BeautifulSoup, Tag, XMLParsedAsHTMLWarning
 from defusedxml import ElementTree as ET  # noqa: N817 - drop-in replacement for stdlib ET
 
 from genereview_link.config import settings
-from genereview_link.download_guard import build_host_allowlist, make_url_guard
 from genereview_link.logging_config import PerformanceLogger, get_logger
 
 # Suppress XML parsing warnings when using BeautifulSoup on HTML content
@@ -25,6 +26,29 @@ warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
 logger = get_logger(__name__)
 _RATE_LIMITED = "Rate limit exceeded. Please wait before making more requests."
+
+
+class DisallowedURLError(Exception):
+    """Raised when an outbound E-utils request or redirect targets a disallowed host."""
+
+
+def _build_host_allowlist(*urls: str) -> frozenset[str]:
+    hosts = {host.lower() for url in urls if (host := urlsplit(url).hostname)}
+    return frozenset(hosts)
+
+
+def _make_url_guard(allowed_hosts: frozenset[str]) -> Callable[[httpx.Request], Awaitable[None]]:
+    async def _guard(request: httpx.Request) -> None:
+        url = request.url
+        if url.scheme != "https":
+            raise DisallowedURLError(f"non-https scheme: {url.scheme}")
+        if url.username or url.password:
+            raise DisallowedURLError("userinfo not permitted in URL")
+        host = (url.host or "").lower()
+        if host not in allowed_hosts:
+            raise DisallowedURLError(f"host not allowlisted: {host}")
+
+    return _guard
 
 
 def _itertext(elem: _StdET.Element | None) -> str:
@@ -53,7 +77,7 @@ class EutilsClient:
             "Cache-Control": "max-age=0",
         }
 
-        allowed_hosts = build_host_allowlist(
+        allowed_hosts = _build_host_allowlist(
             self.base_url, "https://eutils.ncbi.nlm.nih.gov", "https://www.ncbi.nlm.nih.gov"
         )
         self.client = httpx.AsyncClient(
@@ -61,7 +85,7 @@ class EutilsClient:
             headers=headers,
             follow_redirects=True,
             max_redirects=5,
-            event_hooks={"request": [make_url_guard(allowed_hosts)]},
+            event_hooks={"request": [_make_url_guard(allowed_hosts)]},
             limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
         )
         self.rate_limit_delay = 0.11 if settings.NCBI_API_KEY else 0.34

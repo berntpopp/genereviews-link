@@ -4,6 +4,10 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
+## [5.5.3] - 2026-12-03
+
+- Inline the E-utils redirect host-allowlist guard inside `genereview_link/api/eutils_client.py` so the pruned production runtime image does not depend on offline-only `download_guard.py`, and cover `genereview_link.server_manager` in the pruned-runtime import smoke test.
+
 ## [5.5.2] - 2026-12-03
 
 - Emit canonical `_meta.pagination` (`total_count`, `has_more`, `next_cursor`) on `search_passages` responses (including `ids_only` mode) per Response-Envelope Standard v1 §5, omitting `pagination` when null.

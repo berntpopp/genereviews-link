@@ -110,9 +110,11 @@ def test_pruned_runtime_package_imports_cli_and_direct_restore_readiness(tmp_pat
             (
                 "from pathlib import Path; "
                 "import genereview_link.cli as cli; "
+                "import genereview_link.server_manager as server_manager; "
                 "import genereview_link.corpus.readiness as readiness; "
                 "import genereview_link.db.indexes as indexes; "
                 "assert Path(cli.__file__).is_relative_to(Path.cwd()); "
+                "assert server_manager.UnifiedServerManager; "
                 "assert readiness.READINESS_KEYS; "
                 "assert indexes.build_hnsw_index"
             ),
