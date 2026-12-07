@@ -517,7 +517,13 @@ async def search_passages(
         ranked = rank_lexical_candidates(lex, q, explicit_gene=gene)
     else:
         ranked, _diag = rerank_with_embeddings(lex, dense_scores, query_intents=query_intents)
+    total_candidates = len(ranked)
     ranked = ranked[:limit]
+    pagination = {
+        "total_count": total_candidates,
+        "has_more": total_candidates > len(ranked),
+        "next_cursor": None,
+    }
 
     corpus = _get_corpus_version(request)
 
@@ -576,7 +582,9 @@ async def search_passages(
         diagnostics_model.suggestions.append("corpus-may-be-stale")
 
     if mode == "ids_only":
-        meta = ResponseMeta(corpus_version=corpus, diagnostics=diagnostics_model)
+        meta = ResponseMeta(
+            corpus_version=corpus, diagnostics=diagnostics_model, pagination=pagination
+        )
         return IdsOnlySearchResponse(  # type: ignore[call-arg]
             results=[
                 IdsOnlyPassage(
@@ -691,9 +699,12 @@ async def search_passages(
             diagnostics=diagnostics_model,
             dense_model_id=getattr(request.app.state, "dense_model_id", None),
             embedding_dim=getattr(request.app.state, "embedding_dim", None),
+            pagination=pagination,
         )
     else:
-        meta = ResponseMeta(corpus_version=corpus, diagnostics=diagnostics_model)
+        meta = ResponseMeta(
+            corpus_version=corpus, diagnostics=diagnostics_model, pagination=pagination
+        )
 
     # score_breakdown and table_data fields are opt-in.
     # Always exclude them from model_dump, then re-inject only when requested.

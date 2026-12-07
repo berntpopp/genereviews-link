@@ -16,6 +16,7 @@ import httpx
 from bs4 import BeautifulSoup, Tag, XMLParsedAsHTMLWarning
 from defusedxml import ElementTree as ET  # noqa: N817 - drop-in replacement for stdlib ET
 
+from genereview_link.api.url_guard import _build_host_allowlist, _make_url_guard
 from genereview_link.config import settings
 from genereview_link.logging_config import PerformanceLogger, get_logger
 
@@ -39,16 +40,9 @@ class EutilsClient:
         """Initialize the EutilsClient with HTTP client and rate limiting."""
         self.base_url = settings.EUTILS_BASE_URL
 
-        # Headers to mimic a real browser request
         headers = {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            ),
-            "Accept": (
-                "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
-            ),
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
             "Accept-Encoding": "gzip, deflate, br",
             "Connection": "keep-alive",
@@ -59,10 +53,15 @@ class EutilsClient:
             "Cache-Control": "max-age=0",
         }
 
+        allowed_hosts = _build_host_allowlist(
+            self.base_url, "https://eutils.ncbi.nlm.nih.gov", "https://www.ncbi.nlm.nih.gov"
+        )
         self.client = httpx.AsyncClient(
             timeout=60.0,
             headers=headers,
             follow_redirects=True,
+            max_redirects=5,
+            event_hooks={"request": [_make_url_guard(allowed_hosts)]},
             limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
         )
         self.rate_limit_delay = 0.11 if settings.NCBI_API_KEY else 0.34

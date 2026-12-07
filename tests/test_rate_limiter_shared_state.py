@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import fcntl
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -142,3 +144,65 @@ def test_concurrent_callers_do_not_deadlock_event_loop(tmp_path: Path) -> None:
         "an await (use asyncio.Lock, not threading.Lock)"
     )
     assert not errors, f"wait_if_needed raised under concurrency: {errors!r}"
+
+
+@pytest.mark.asyncio
+async def test_shared_state_serializes_concurrent_limiters_without_sleeping_under_flock(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Concurrent DistributedRateLimiter instances reserve non-overlapping slots
+    and release flock before awaiting asyncio.sleep."""
+    state = tmp_path / "rate-limit.state"
+
+    # Part 1: single sleeping caller must NOT hold flock while awaiting asyncio.sleep.
+    single = DistributedRateLimiter(requests_per_second=20.0, shared_state_file=str(state))
+    lock_unlocked_during_sleep: list[bool] = []
+    real_sleep = asyncio.sleep
+
+    async def _checking_sleep(delay: float) -> None:
+        with open(state, "a+", encoding="utf-8") as probe:
+            try:
+                fcntl.flock(probe.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                lock_unlocked_during_sleep.append(True)
+                fcntl.flock(probe.fileno(), fcntl.LOCK_UN)
+            except BlockingIOError:
+                lock_unlocked_during_sleep.append(False)
+        await real_sleep(delay)
+
+    monkeypatch.setattr(client_manager_module.asyncio, "sleep", _checking_sleep)
+    await single.wait_if_needed()
+    await single.wait_if_needed()
+    assert lock_unlocked_during_sleep == [True], "flock was held across asyncio.sleep!"
+
+    # Part 2: 5 concurrent limiters sharing a fresh state file at 50 rps take >= 80ms.
+    monkeypatch.setattr(client_manager_module.asyncio, "sleep", real_sleep)
+    state2 = tmp_path / "rate-limit-concurrent.state"
+    limiters = [
+        DistributedRateLimiter(requests_per_second=50.0, shared_state_file=str(state2))
+        for _ in range(5)
+    ]
+    start = time.monotonic()
+    await asyncio.gather(*(limiter.wait_if_needed() for limiter in limiters))
+    elapsed = time.monotonic() - start
+    assert elapsed >= 0.08
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("corrupt_value", ["1e12", "inf", "-inf", "nan"])
+async def test_shared_state_clamps_corrupted_future_or_nonfinite_timestamp(
+    tmp_path: Path,
+    corrupt_value: str,
+) -> None:
+    """Corrupted future/non-finite timestamps in the shared state file recover immediately."""
+    state = tmp_path / f"rate-limit-{corrupt_value}.state"
+    state.write_text(corrupt_value, encoding="utf-8")
+    limiter = DistributedRateLimiter(requests_per_second=10.0, shared_state_file=str(state))
+
+    before = time.time()
+    wait_time = limiter._reserve_shared_slot(str(state))
+    after = time.time()
+
+    assert wait_time == 0.0
+    persisted = float(state.read_text(encoding="utf-8").strip())
+    assert before <= persisted <= after + limiter.delay + 1.0

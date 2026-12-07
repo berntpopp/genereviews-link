@@ -226,9 +226,9 @@ def log_function_call(logger: structlog.stdlib.BoundLogger) -> Any:
                 raise
 
         # Return appropriate wrapper based on function type
-        import asyncio
+        import inspect
 
-        if asyncio.iscoroutinefunction(func):
+        if inspect.iscoroutinefunction(func):
             return async_wrapper
         else:
             return sync_wrapper

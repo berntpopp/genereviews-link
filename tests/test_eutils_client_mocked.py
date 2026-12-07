@@ -553,3 +553,44 @@ class TestApiKeyAndRetryAfter:
         assert await client.search_genereview_pmid("BRCA1") == "1"
         assert route.call_count == 2
         assert 2 in slept
+
+
+class TestRedirectGuard:
+    def test_client_sets_max_redirects_five(self, client: EutilsClient) -> None:
+        assert client.client.max_redirects == 5
+
+    @pytest.mark.asyncio
+    @respx.mock
+    async def test_redirect_to_disallowed_host_is_blocked(
+        self, client: EutilsClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from genereview_link.api.url_guard import DisallowedURLError
+
+        async def _no_sleep(_seconds: float) -> None:
+            return None
+
+        monkeypatch.setattr("genereview_link.api.eutils_client.asyncio.sleep", _no_sleep)
+        respx.get(_eutils_url("esearch.fcgi")).mock(
+            return_value=Response(302, headers={"Location": "https://evil.invalid/steal"})
+        )
+        with pytest.raises(DisallowedURLError):
+            await client.search_genereview_pmid("BRCA1")
+
+    @pytest.mark.asyncio
+    @respx.mock
+    async def test_configured_base_url_host_is_allowed(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def _no_sleep(_seconds: float) -> None:
+            return None
+
+        monkeypatch.setattr("genereview_link.api.eutils_client.asyncio.sleep", _no_sleep)
+        monkeypatch.setattr(settings, "EUTILS_BASE_URL", "https://mirror.example.org/eutils")
+        custom_client = EutilsClient()
+        try:
+            respx.get("https://mirror.example.org/eutils/esearch.fcgi").mock(
+                return_value=Response(200, json={"esearchresult": {"idlist": ["42"]}})
+            )
+            assert await custom_client.search_genereview_pmid("BRCA1") == "42"
+        finally:
+            await custom_client.close()
