@@ -1,14 +1,14 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130'",
-    "python_full_version < '3.15' and extra != 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130'",
     "python_full_version >= '3.15' and sys_platform != 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
-    "python_full_version < '3.15' and sys_platform != 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
     "python_full_version >= '3.15' and sys_platform == 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
-    "python_full_version < '3.15' and sys_platform == 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
     "python_full_version >= '3.15' and extra != 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
+    "python_full_version < '3.15' and extra != 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130'",
+    "python_full_version < '3.15' and sys_platform != 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
+    "python_full_version < '3.15' and sys_platform == 'darwin' and extra == 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
     "python_full_version < '3.15' and extra != 'extra-16-genereviews-link-cpu' and extra != 'extra-16-genereviews-link-cu130'",
 ]
 conflicts = [[
@@ -52,7 +52,7 @@ version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
 wheels = [
@@ -296,7 +296,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -468,7 +468,7 @@ name = "cryptography"
 version = "50.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/af/182eb91b0df3fe75c4d9f26fe70684569566745f6ba7e5c9c73a862c5252/cryptography-50.0.2.tar.gz", hash = "sha256:7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5", size = 880623, upload-time = "2026-09-30T15:30:04.884Z" }
 wheels = [
@@ -570,43 +570,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
 ]
 
 [[package]]
@@ -742,7 +742,7 @@ wheels = [
 [package.optional-dependencies]
 client = [
     { name = "authlib" },
-    { name = "beartype", marker = "python_full_version >= '3.15' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "beartype", marker = "python_full_version >= '3.15'" },
     { name = "exceptiongroup" },
     { name = "httpx2" },
     { name = "mcp" },
@@ -752,7 +752,7 @@ client = [
 ]
 server = [
     { name = "authlib" },
-    { name = "beartype", marker = "python_full_version >= '3.15' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "beartype", marker = "python_full_version >= '3.15'" },
     { name = "certifi" },
     { name = "cyclopts" },
     { name = "exceptiongroup" },
@@ -779,11 +779,11 @@ server = [
 
 [[package]]
 name = "filelock"
-version = "4.2.10"
+version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a1/cf/05bcdacabdc0aec7dc8e19d76281bd82325df62dae3b6430e9ba57397689/filelock-4.2.10.tar.gz", hash = "sha256:fcc3c0cb8bfe7f4b3bb0e231c04b15dbad068cb3c2515f343d8fde4dce93bd5d", size = 670595, upload-time = "2026-11-09T18:58:00.54Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/bf/a895b0b8e83d0a64d134f658e393e83998abfc22bbb8b58181ce55268706/filelock-4.3.0.tar.gz", hash = "sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1", size = 742199, upload-time = "2026-11-22T02:15:03.187Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/90/5d0096a325aa0f83ba7a3968bfb485b67e32c947bdf9cd0fcb4b485be718/filelock-4.2.10-py3-none-any.whl", hash = "sha256:9479aaeb4db20b5a53e3da28493edd24720b66b8a0b84030aa56ccdf243d6857", size = 218040, upload-time = "2026-11-09T18:57:59.088Z" },
+    { url = "https://files.pythonhosted.org/packages/68/66/870b527908a06c7ec0e91239bd2c4d0bb22921efd4f915428b4e47d461a6/filelock-4.3.0-py3-none-any.whl", hash = "sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979", size = 244553, upload-time = "2026-11-22T02:15:01.667Z" },
 ]
 
 [[package]]
@@ -1101,11 +1101,11 @@ name = "httpx2"
 version = "2.16.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
-    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten'" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten'" },
+    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten'" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1c/77/6515121dc5ac3c743ad1bff5afe635bcd1a3f23cc40db3c5c89f7d02917d/httpx2-2.16.2.tar.gz", hash = "sha256:748b615678f07d8e3b183efe81ad13b655ca88bfc56ce4589219b2d442860574", size = 103370, upload-time = "2026-11-16T10:12:20.49Z" }
 wheels = [
@@ -1129,7 +1129,7 @@ dependencies = [
     { name = "click" },
     { name = "filelock" },
     { name = "fsspec" },
-    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'" },
     { name = "httpx2" },
     { name = "packaging" },
     { name = "pyyaml" },
@@ -1502,12 +1502,12 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "python-multipart" },
-    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "sse-starlette" },
     { name = "starlette" },
     { name = "typing-extensions" },
     { name = "typing-inspection" },
-    { name = "uvicorn", marker = "sys_platform != 'emscripten' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/8d/e0d339616f4810e9051d4aba6887afab289ab1f81875fe908b606cdfd0e3/mcp-2.3.0.tar.gz", hash = "sha256:8b147a50441cf059dc88c684e0aeed3687f0aa0f39c6cde7b90330effd2b34d8", size = 4171955, upload-time = "2026-10-02T22:06:56.091Z" }
 wheels = [
@@ -1557,7 +1557,7 @@ version = "2.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ast-serialize" },
-    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "librt", marker = "platform_python_implementation != 'PyPy'" },
     { name = "mypy-extensions" },
     { name = "pathspec" },
     { name = "typing-extensions" },
@@ -2208,7 +2208,7 @@ name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2883,7 +2883,7 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 dependencies = [
-    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (python_full_version >= '3.15' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
     { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
     { name = "filelock", marker = "extra == 'extra-16-genereviews-link-cu130'" },
     { name = "fsspec", marker = "extra == 'extra-16-genereviews-link-cu130'" },
@@ -2895,7 +2895,7 @@ dependencies = [
     { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
     { name = "setuptools", marker = "extra == 'extra-16-genereviews-link-cu130'" },
     { name = "sympy", marker = "extra == 'extra-16-genereviews-link-cu130'" },
-    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (python_full_version >= '3.15' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform != 'linux' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-16-genereviews-link-cu130') or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
     { name = "typing-extensions", marker = "extra == 'extra-16-genereviews-link-cu130'" },
 ]
 wheels = [
@@ -2976,7 +2976,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -3038,7 +3038,7 @@ version = "0.29.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "pydantic" },
     { name = "rich" },
     { name = "shellingham" },
@@ -3092,7 +3092,7 @@ name = "tzlocal"
 version = "5.4.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d8/89/2bd035df331499589fc92e59375c17c6cea6a500453b2c5f6a6ec9572825/tzlocal-5.4.5.tar.gz", hash = "sha256:ba976898bad27945178c9ca25c222c19e322b30c10342b9f40b46714f70d2d5f", size = 31483, upload-time = "2026-10-22T09:09:26.38Z" }
 wheels = [
@@ -3126,7 +3126,7 @@ standard = [
     { name = "httptools" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
-    { name = "uvloop", marker = "(platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32') or (platform_python_implementation == 'PyPy' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'cygwin' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130') or (sys_platform == 'win32' and extra == 'extra-16-genereviews-link-cpu' and extra == 'extra-16-genereviews-link-cu130')" },
+    { name = "uvloop", marker = "platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'" },
     { name = "watchfiles" },
     { name = "websockets" },
 ]
