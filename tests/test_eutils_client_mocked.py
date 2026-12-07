@@ -564,7 +564,7 @@ class TestRedirectGuard:
     async def test_redirect_to_disallowed_host_is_blocked(
         self, client: EutilsClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from genereview_link.api.eutils_client import DisallowedURLError
+        from genereview_link.api.url_guard import DisallowedURLError
 
         async def _no_sleep(_seconds: float) -> None:
             return None
