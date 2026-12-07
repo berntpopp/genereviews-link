@@ -4,6 +4,11 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
+## [5.5.4] - 2026-12-07
+
+- Upgrade `filelock` to `4.3.3` (runtime security fix) and lock `gunicorn` `27.0.1`.
+- Pin `container-release.yml` to `genefoundry-router` `v0.16.2`, tighten workflow permissions to least privilege, and update GitHub Action pins.
+
 ## [5.5.3] - 2026-12-03
 
 - Inline the E-utils redirect host-allowlist guard inside `genereview_link/api/eutils_client.py` so the pruned production runtime image does not depend on offline-only `download_guard.py`, and cover `genereview_link.server_manager` in the pruned-runtime import smoke test.
