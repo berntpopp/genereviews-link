@@ -9,6 +9,8 @@ on:
         default: "disabled"
         type: string
 
+permissions: {}
+
 jobs:
   disabled:
     runs-on: ubuntu-latest
