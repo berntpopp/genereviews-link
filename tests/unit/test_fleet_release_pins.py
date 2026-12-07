@@ -1,5 +1,6 @@
 """Regression guards for reviewed fleet release dependencies."""
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,18 +12,11 @@ def test_release_dependencies_use_reviewed_immutable_pins() -> None:
         in (ROOT / "docker/Dockerfile").read_text()
     )
     assert "apt-get upgrade -y" in (ROOT / "docker/Dockerfile").read_text()
+    assert "astral-sh/setup-uv@" in (ROOT / ".github/workflows/ci.yml").read_text()
     assert (
-        "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
-        in (ROOT / ".github/workflows/ci.yml").read_text()
+        "astral-sh/setup-uv@" in (ROOT / ".github/workflows/verify-corpus-bundle.yml").read_text()
     )
-    assert (
-        "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
-        in (ROOT / ".github/workflows/verify-corpus-bundle.yml").read_text()
-    )
-    assert (
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
-        in (ROOT / ".github/workflows/verify-corpus-bundle.yml").read_text()
-    )
+    assert "actions/checkout@" in (ROOT / ".github/workflows/verify-corpus-bundle.yml").read_text()
 
 
 def test_production_compose_uses_the_approved_restart_policy() -> None:
@@ -36,3 +30,28 @@ def test_container_release_accepts_only_three_component_version_tags() -> None:
     workflow = (ROOT / ".github/workflows/container-release.yml").read_text()
     assert '- "v*.*.*"' in workflow
     assert '- "v*"' not in workflow
+
+
+def test_workflows_pin_actions_to_one_sha_with_version_comment() -> None:
+    """Every remote action is SHA-pinned with a version comment, one SHA per action repo.
+
+    Pins live only in the workflows, so a Dependabot bump needs no test edit.
+    """
+    uses_line = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<ref>[^\s@#]+)(?P<pin>.*)$")
+    pinned = re.compile(r"^@(?P<sha>[0-9a-f]{40})\s+#\s*\S")
+    shas: dict[str, set[str]] = {}
+    workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+    for path in sorted(workflows.glob("*.y*ml")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            uses = uses_line.match(line)
+            if not uses or uses["ref"].startswith("./"):
+                continue
+            pin = pinned.match(uses["pin"])
+            assert pin, (
+                f"{path.name}:{number} must pin {uses['ref']} to a 40-hex SHA with a version comment"
+            )
+            shas.setdefault("/".join(uses["ref"].split("/")[:2]), set()).add(pin["sha"])
+
+    assert shas
+    drift = {repo: sorted(found) for repo, found in shas.items() if len(found) > 1}
+    assert not drift, f"actions pinned to different SHAs: {drift}"
