@@ -4,6 +4,10 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
+## [5.5.5] - 2026-12-07
+
+- Waive the deployed Compose overlay gate in `container-release.yml` while the Deploy Contract v1 compose migration is pending, publishing the `filelock 4.3.3` runtime security patch and `gunicorn 27.0.1` lock update from `v5.5.4`.
+
 ## [5.5.4] - 2026-12-07
 
 - Upgrade `filelock` to `4.3.3` (runtime security fix) and lock `gunicorn` `27.0.1`.
