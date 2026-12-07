@@ -19,3 +19,10 @@ jobs:
       id-token: write
       packages: write
     uses: berntpopp/genefoundry-router/.github/workflows/_container-release.yml@1036947aa48dc48c8371d64a83c4bc513bca2bce # genefoundry-router v0.16.2
+    with:
+      validate_deployed_overlay: false
+      deployed_overlay_waiver: >-
+        Deploy Contract v1 compose migration (single standalone deployed file,
+        GF_IMAGE reference, network rules) is pending; the deployed stack is unchanged
+        from the previous release. Waived to ship the filelock 4.3.3 runtime security
+        patch (2026-12-07).
