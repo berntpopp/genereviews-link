@@ -33,6 +33,7 @@ from typing import IO, Any
 from urllib.parse import unquote, urlsplit
 
 from genereview_link.db.direct_seed import DirectSeedError, extract_direct_seed
+from genereview_link.db.libpq_env import split_password
 from genereview_link.db.process_guard import BoundedProcessError, run_bounded_process
 from genereview_link.strict_json import StrictJsonError, load_strict_json
 
@@ -436,6 +437,7 @@ def restore_data_only(dump: Path, *, database_url: str) -> None:
     Raises:
         ArchivePolicyError: the restore did not complete cleanly.
     """
+    url_without_password, environment = split_password(database_url)
     try:
         completed = run_bounded_process(
             [
@@ -445,11 +447,12 @@ def restore_data_only(dump: Path, *, database_url: str) -> None:
                 "--single-transaction",
                 "--exit-on-error",
                 "--dbname",
-                database_url,
+                url_without_password,
                 str(dump),
             ],
             timeout_seconds=60 * 60.0,
             max_output_bytes=4 * 1024 * 1024,
+            env=environment,
         )
     except BoundedProcessError as error:
         raise ArchivePolicyError("corpus restore exceeded its reviewed process bounds") from error
