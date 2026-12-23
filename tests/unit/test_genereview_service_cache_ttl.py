@@ -46,7 +46,7 @@ async def test_get_genereview_uses_cache_for_repeated_gene() -> None:
     mock_client.search_genereview_pmid.return_value = "12345"
     mock_client.get_book_url_from_pmid.return_value = "https://www.ncbi.nlm.nih.gov/books/NBK1247/"
     mock_client.scrape_genereview_book.return_value = {
-        "title": {"content": "BRCA1 GeneReview"},
+        "title": "BRCA1 GeneReview",
     }
 
     service = svc_mod.GeneReviewService(client=mock_client)  # type: ignore[arg-type]

@@ -33,6 +33,13 @@ def _itertext(elem: _StdET.Element | None) -> str:
     return " ".join("".join(elem.itertext()).split())
 
 
+def _is_upstream_outage(exc: Exception) -> bool:
+    """Whether NCBI failed to answer, as opposed to answering that the page is absent."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code != 404
+    return isinstance(exc, httpx.TransportError)
+
+
 class EutilsClient:
     """A client for interacting with NCBI E-utils and scraping GeneReviews."""
 
@@ -599,43 +606,51 @@ class EutilsClient:
         """Comprehensive scraping of a GeneReview book page with improved structure and fault tolerance."""
         try:
             response = await self._make_web_request(book_url)
-            soup = BeautifulSoup(response.text, "lxml")
-
-            # Extract NBK ID from URL
-            nbk_match = re.search(r"NBK(\d+)", book_url)
-            nbk_id = nbk_match.group(1) if nbk_match else None
-
-            results: dict[str, Any] = {
-                "nbk_id": nbk_id,
-                "url": book_url,
-                "title": "",
-                "sections": {},
-                "metadata": {},
-            }
-
-            # Find main content container with multiple fallback strategies
-            content_div = self._find_main_content(soup)
-            if not content_div:
-                return {"error": "Could not find main content"}
-
-            # Extract title with multiple fallback strategies
-            title = self._extract_title(soup, content_div)
-            results["title"] = title
-
-            # Extract comprehensive metadata
-            metadata = self._extract_metadata(soup, content_div)
-            results["metadata"] = metadata
-
-            # Extract sections with hierarchical structure
-            sections = self._extract_hierarchical_sections(content_div)
-            results["sections"] = sections
-
-            return results
+            # Parsing a chapter is >100 ms of pure CPU: keep it off the event loop.
+            return await asyncio.to_thread(self._parse_comprehensive, response.text, book_url)
 
         except Exception as e:
             # SECURITY: never log/return str(e) (page text / caller URL) — sever.
             logger.error("Comprehensive scraping failed", error_type=type(e).__name__)
-            return {"error": "Bookshelf scrape failed."}
+            return {
+                "error": "Bookshelf scrape failed.",
+                "upstream_unavailable": _is_upstream_outage(e),
+            }
+
+    def _parse_comprehensive(self, html: str, book_url: str) -> dict[str, Any]:
+        """Parse a fetched chapter page into title, sections and metadata."""
+        soup = BeautifulSoup(html, "lxml")
+
+        # Extract NBK ID from URL
+        nbk_match = re.search(r"NBK(\d+)", book_url)
+        nbk_id = nbk_match.group(1) if nbk_match else None
+
+        results: dict[str, Any] = {
+            "nbk_id": nbk_id,
+            "url": book_url,
+            "title": "",
+            "sections": {},
+            "metadata": {},
+        }
+
+        # Find main content container with multiple fallback strategies
+        content_div = self._find_main_content(soup)
+        if not content_div:
+            return {"error": "Could not find main content"}
+
+        # Extract title with multiple fallback strategies
+        title = self._extract_title(soup, content_div)
+        results["title"] = title
+
+        # Extract comprehensive metadata
+        metadata = self._extract_metadata(soup, content_div)
+        results["metadata"] = metadata
+
+        # Extract sections with hierarchical structure
+        sections = self._extract_hierarchical_sections(content_div)
+        results["sections"] = sections
+
+        return results
 
     def _find_main_content(self, soup: BeautifulSoup) -> Tag | None:
         """Find the main content container using GeneReviews-specific strategies."""
@@ -1152,26 +1167,6 @@ class EutilsClient:
         if self._is_valid_content(text) and text not in seen_texts:
             blocks.append(text)
             seen_texts.add(text)
-
-    def _extract_subsection_content(self, h3_heading: Tag, section_div: Tag) -> str:
-        """Extract content for an h3 subsection within a section div."""
-        content_parts = []
-        current = h3_heading.find_next_sibling()
-
-        # Collect content until we hit the next h3 or end of section
-        while current and current.parent == section_div:
-            if current.name == "h3":
-                break
-
-            if current.name in ["p", "div", "ul", "ol"]:
-                text = current.get_text().strip()
-                if self._is_valid_content(text):
-                    content_parts.append(text)
-
-            current = current.find_next_sibling()
-
-        content = " ".join(content_parts).strip()
-        return self._clean_content(content)
 
     def _extract_sections_by_headings(self, content_div: Tag) -> dict[str, dict[str, Any]]:
         """Fallback method: extract sections based on h2/h3 heading structure."""

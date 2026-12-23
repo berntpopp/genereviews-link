@@ -206,8 +206,8 @@ class _HostileClient:
 
     async def scrape_genereview_book(self, book_url: str) -> dict[str, Any]:
         return {
-            "title": {"content": "Hostile Chapter"},
-            "summary": {"title": "S", "content": HOSTILE},
+            "title": "Hostile Chapter",
+            "content": {"summary": {"title": "S", "content": HOSTILE}},
         }
 
 
