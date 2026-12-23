@@ -36,6 +36,7 @@ from genereview_link.api.routes import tables as tables_routes
 from genereview_link.config import ServerConfig, settings
 from genereview_link.logging_config import get_logger
 from genereview_link.mcp.error_passthrough import wrap_structured_error_tools
+from genereview_link.metrics_labels import method_label, path_label
 from genereview_link.server_lifecycle import (
     _bootstrap as _bootstrap,
 )
@@ -74,39 +75,17 @@ def validate_cors_config(origins: list[str], allow_credentials: bool) -> None:
         )
 
 
-def _metrics_path_label(request: Request) -> str:
-    """Return a low-cardinality, PII-free path label for Prometheus.
-
-    The raw request path can embed caller-supplied free text (a gene symbol or
-    query on ``/search/{gene_symbol}``). Exporting it verbatim as a metric label
-    both leaks request data through ``/metrics`` (possibly GDPR Art. 9
-    patient-derived) and explodes label cardinality. Substitute each matched path
-    parameter with its ``{name}`` template token, and bucket unrouted paths (404s)
-    so an unauthenticated caller cannot mint arbitrary new labels.
-    """
-    if request.scope.get("endpoint") is None:
-        return "__unmatched__"
-    label = request.scope.get("path") or request.url.path
-    path_params = request.scope.get("path_params") or {}
-    for name, value in path_params.items():
-        if value is None:
-            continue
-        token = str(value)
-        if token:
-            label = label.replace(token, "{" + name + "}")
-    return label
-
-
 class PrometheusMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):  # type: ignore[no-untyped-def]
         start = time.perf_counter()
         response = await call_next(request)
         elapsed = time.perf_counter() - start
         # Use the redacted route template, never the raw path (PII + cardinality).
-        path = _metrics_path_label(request)
-        REQUEST_LATENCY.labels(method=request.method, path=path).observe(elapsed)
+        path = path_label(request)
+        method = method_label(request)
+        REQUEST_LATENCY.labels(method=method, path=path).observe(elapsed)
         REQUEST_COUNTER.labels(
-            method=request.method,
+            method=method,
             path=path,
             status=str(response.status_code),
         ).inc()
