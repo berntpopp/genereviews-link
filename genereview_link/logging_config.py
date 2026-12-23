@@ -1,11 +1,11 @@
 """Structured logging configuration using structlog for enhanced observability."""
 
+import json
 import logging
 import sys
 import time
 from typing import Any
 
-import orjson
 import structlog
 from structlog.types import EventDict, Processor
 
@@ -53,8 +53,8 @@ def add_correlation_id(logger: Any, method_name: str, event_dict: EventDict) -> 
 
 
 def json_serializer(obj: Any, **kwargs: Any) -> str:
-    """Fast JSON serializer using orjson; returns str for stdlib logging."""
-    return orjson.dumps(obj).decode("utf-8")
+    """Compact single-line JSON; structlog passes the ``default`` for odd types."""
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), **kwargs)
 
 
 def configure_structlog() -> None:

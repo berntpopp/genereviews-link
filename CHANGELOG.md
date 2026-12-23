@@ -4,6 +4,18 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
+## [5.5.6] - 2026-12-23
+
+- Security: the restore-role password is no longer on the `pg_restore`, `pg_dump` or `psql` command line, where any user of the host could read it for as long as the process ran. It now goes to the child process as `PGPASSWORD` (#221).
+- Drop the `orjson` dependency (open advisories without a fixed release); log lines are serialized with the standard library.
+- `/metrics` no longer keeps a new time series for every unknown path or made-up HTTP method a caller sends. The MCP app is mounted at `/`, so unknown paths were labelled verbatim.
+- `get_genereview_summary` no longer caches a review whose abstract, links or full text failed to load, which repeated the gap for `CACHE_TTL_HOURS`; the next call tries again.
+- The second attempt at a chapter's full text now uses what it scrapes; it always failed on the result's shape.
+- `get_fulltext` reports `upstream_unavailable` (retryable) when NCBI does not answer, instead of `not_found`.
+- `get_chapter_section` separates blocks that do not overlap with a blank line; the words on either side ran together.
+- Parse Bookshelf chapters off the event loop, and count the `/health?test_connection=true` probe against the NCBI rate limit.
+- Raise the `torch` ceiling to `<2.17.0`, refresh all locked dependencies (`filelock` 4.7.0), and update `codeql-action` to 4.39.7.
+
 ## [5.5.5] - 2026-12-07
 
 - Waive the deployed Compose overlay gate in `container-release.yml` while the Deploy Contract v1 compose migration is pending, publishing the `filelock 4.3.3` runtime security patch and `gunicorn 27.0.1` lock update from `v5.5.4`.
