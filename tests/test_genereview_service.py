@@ -289,7 +289,7 @@ class TestGetGenereviewComprehensive:
             comprehensive_error=RuntimeError("scrape boom"),
             all_links={"urls": ["https://www.ncbi.nlm.nih.gov/books/NBK1247/"]},
             # Basic scrape fallback provides a REAL chapter title.
-            scrape_book={"title": {"content": "Basic Scrape Title"}},
+            scrape_book={"title": "Basic Scrape Title", "content": {}},
             abstract={
                 "pmid": "12345",
                 "title": "Abstract Used As Title",

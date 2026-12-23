@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 
 from genereview_link.config import settings
+from genereview_link.db.libpq_env import split_password
 from genereview_link.download_guard import (
     STREAM_TIMEOUT,
     DownloadOwnership,
@@ -186,11 +187,14 @@ async def download_with_integrity(url: str, dest: Path, *, expected_sha256: str)
 
 
 async def pg_restore(dump_path: Path, *, database_url: str, jobs: int | None = None) -> None:
-    cmd = ["pg_restore", "--clean", "--if-exists", "--no-owner", "-d", database_url]
+    url_without_password, environment = split_password(database_url)
+    cmd = ["pg_restore", "--clean", "--if-exists", "--no-owner", "-d", url_without_password]
     if jobs:
         cmd += ["-j", str(jobs)]
     cmd.append(str(dump_path))
-    result = subprocess.run(cmd, check=False, capture_output=True, text=True)  # noqa: S603
+    result = subprocess.run(  # noqa: S603
+        cmd, check=False, capture_output=True, text=True, env=environment
+    )
     if isinstance(result.returncode, int) and result.returncode != 0:
         raise RuntimeError(
             f"pg_restore failed with exit {result.returncode}: {result.stderr.strip()}"

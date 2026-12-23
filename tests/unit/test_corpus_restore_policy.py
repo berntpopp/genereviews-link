@@ -21,6 +21,8 @@ from typing import Any
 import pytest
 
 import genereview_link.db.restore as restore
+from genereview_link.db.libpq_env import split_password
+from genereview_link.db.process_guard import run_bounded_process
 from genereview_link.db.restore import (
     ArchivePolicyError,
     assert_data_only_archive,
@@ -335,3 +337,61 @@ def test_a_forged_manifest_is_caught_before_anything_is_extracted(tmp_path: Path
     with pytest.raises(ArchivePolicyError, match="manifest checksum mismatch"):
         extract_bundle(archive, destination, expected_sha256=digest)
     assert not (destination / "corpus.dump").exists()
+
+
+# --- the restore password stays off the command line (#221) -----------------------------
+
+
+def test_restore_passes_the_password_by_environment_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[list[str], dict[str, str]]] = []
+
+    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append((argv, kwargs["env"]))
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(restore, "_pg_restore", lambda: "/usr/bin/pg_restore")
+    monkeypatch.setattr(restore, "run_bounded_process", run)
+    restore.restore_data_only(
+        tmp_path / "corpus.dump", database_url="postgresql://loader:p%40ss@db:5432/genereview"
+    )
+
+    ((argv, environment),) = calls
+    assert argv[argv.index("--dbname") + 1] == "postgresql://loader@db:5432/genereview"
+    assert "ss@" not in " ".join(argv)
+    assert environment["PGPASSWORD"] == "p@ss"
+    assert environment["PATH"] == os.environ["PATH"]
+    assert "PGPASSWORD" not in os.environ
+
+
+@pytest.mark.parametrize(
+    ("url", "stripped", "password"),
+    [
+        ("postgresql://u@h/db", "postgresql://u@h/db", None),
+        ("postgresql://h/db", "postgresql://h/db", None),
+        (
+            "postgresql://u:a:b@h:1/db?sslmode=require",
+            "postgresql://u@h:1/db?sslmode=require",
+            "a:b",
+        ),
+        (
+            "postgresql://u@h/db?password=x%2F&sslmode=require",
+            "postgresql://u@h/db?sslmode=require",
+            "x/",
+        ),
+        ("postgresql://u:p@[::1]:5432/db", "postgresql://u@[::1]:5432/db", "p"),
+    ],
+)
+def test_split_password(
+    url: str, stripped: str, password: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PGPASSWORD", raising=False)
+    safe_url, environment = split_password(url)
+    assert safe_url == stripped
+    assert environment.get("PGPASSWORD") == password
+
+
+def test_bounded_process_hands_the_environment_to_the_child() -> None:
+    result = run_bounded_process(["/usr/bin/env"], env={"PGPASSWORD": "x"})
+    assert "PGPASSWORD=x" in result.stdout

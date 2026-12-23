@@ -7,6 +7,7 @@ import json
 import subprocess
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -142,9 +143,11 @@ def test_data_only_bundle_has_canonical_metadata_and_exact_checksum_set(tmp_path
 
 def test_pg_dump_to_calls_subprocess(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     called_with: list[list[str]] = []
+    environments: list[Any] = []
 
     def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         called_with.append(cmd)
+        environments.append(kwargs.get("env"))
         if cmd[-2:] == ["pg_dump", "--version"]:
             return subprocess.CompletedProcess(cmd, 0, "pg_dump (PostgreSQL) 18.4\n", "")
         if cmd[-1] == "show server_version_num":
@@ -154,10 +157,15 @@ def test_pg_dump_to_calls_subprocess(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     dump_path = tmp_path / "corpus.dump"
-    pg_dump_to(dump_path, database_url="postgresql://user:pass@localhost/db")
+    pg_dump_to(dump_path, database_url="postgresql://user:s3cret@localhost/db")
     dump_command = called_with[2]
     assert dump_command[0:2] == ["docker", "run"]
-    assert dump_command[-1] == "postgresql://user:pass@localhost/db"
+    assert dump_command[-1] == "postgresql://user@localhost/db"
+    # The password reaches psql and pg_dump by environment, never on a command line.
+    assert "s3cret" not in str(called_with)
+    for command, environment in zip(called_with[1:], environments[1:], strict=True):
+        assert command[command.index("--env") + 1] == "PGPASSWORD"
+        assert environment["PGPASSWORD"] == "s3cret"
     assert "--schema" not in dump_command
     assert "--extension" not in dump_command
     selected = [

@@ -46,8 +46,8 @@ def _strip_overlap(parts: list[str], min_overlap: int = 30) -> str:
     previous chunk that matches a prefix of the next chunk (at least
     ``min_overlap`` characters) and removes the duplicate before joining.
 
-    Returns the deduplicated concatenation (no separator inserted — the
-    overlap region is the natural boundary).
+    Chunks that overlap are continuous text and join directly. Chunks that do not
+    (a new subsection, a table) are separate blocks, joined by a blank line.
     """
     if not parts:
         return ""
@@ -60,7 +60,7 @@ def _strip_overlap(parts: list[str], min_overlap: int = 30) -> str:
             if prev[-k:] == nxt[:k]:
                 overlap_len = k
                 break
-        out.append(nxt[overlap_len:])
+        out.append(nxt[overlap_len:] if overlap_len else f"\n\n{nxt}")
     return "".join(out)
 
 

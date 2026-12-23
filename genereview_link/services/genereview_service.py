@@ -5,6 +5,7 @@ Orchestrates data retrieval and processing workflows.
 """
 
 import re
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -116,6 +117,38 @@ class DataNotFoundError(Exception):
     pass
 
 
+class _IncompleteReviewError(Exception):
+    """Carries a review with a failed upstream part past the cache, which keeps no errors."""
+
+    def __init__(self, review: GeneReview) -> None:
+        super().__init__("incomplete review")
+        self.review = review
+
+
+def _serve_incomplete(
+    cached: Callable[..., Awaitable[GeneReview]],
+) -> Callable[..., Awaitable[GeneReview]]:
+    """Return an incomplete review to its caller, although the cache did not keep it."""
+
+    async def call(*args: Any, **kwargs: Any) -> GeneReview:
+        try:
+            return await cached(*args, **kwargs)
+        except _IncompleteReviewError as exc:
+            return exc.review
+
+    return call
+
+
+def _scraped_title_and_sections(
+    scraped: dict[str, Any],
+) -> tuple[str, dict[str, GeneReviewSection]]:
+    """Read the ``{title, content, metadata}`` result of ``scrape_genereview_book``."""
+    sections = {
+        key: GeneReviewSection(**section) for key, section in (scraped.get("content") or {}).items()
+    }
+    return str(scraped.get("title") or ""), sections
+
+
 class GeneReviewService:
     """Service layer for fetching and processing GeneReviews data."""
 
@@ -132,14 +165,16 @@ class GeneReviewService:
         self.get_genereview = alru_cache(maxsize=settings.CACHE_SIZE, ttl=ttl_seconds)(
             self._get_genereview_impl
         )
-        self.get_genereview_comprehensive = alru_cache(
-            maxsize=settings.CACHE_SIZE,
-            ttl=ttl_seconds,
-        )(self._get_genereview_comprehensive_cached_impl)
-        self.get_genereview_comprehensive_indexed = alru_cache(
-            maxsize=settings.CACHE_SIZE,
-            ttl=ttl_seconds,
-        )(self._get_genereview_comprehensive_indexed_impl)
+        self.get_genereview_comprehensive = _serve_incomplete(
+            alru_cache(maxsize=settings.CACHE_SIZE, ttl=ttl_seconds)(
+                self._get_genereview_comprehensive_cached_impl
+            )
+        )
+        self.get_genereview_comprehensive_indexed = _serve_incomplete(
+            alru_cache(maxsize=settings.CACHE_SIZE, ttl=ttl_seconds)(
+                self._get_genereview_comprehensive_indexed_impl
+            )
+        )
 
     async def _get_genereview_impl(self, gene_symbol: str) -> GeneReview:
         """Implement the GeneReview fetching logic."""
@@ -159,18 +194,16 @@ class GeneReviewService:
             raise DataNotFoundError(f"Could not scrape content from URL: {book_url}")
 
         # 4. Populate the Pydantic model (sections v1.1-fenced at this boundary)
-        title = scraped_data.pop("title")["content"]
-        summary = scraped_data.pop("summary", None)
-        diagnosis = scraped_data.pop("diagnosis", None)
-        management = scraped_data.pop("management", None)
+        title, sections = _scraped_title_and_sections(scraped_data)
+        summary = sections.pop("summary", None)
+        diagnosis = sections.pop("diagnosis", None)
+        management = sections.pop("management", None)
         doc_id = _doc_id(book_url, pubmed_id)
 
-        def _fence(raw: dict[str, Any] | None, key: str) -> FencedGeneReviewSection | None:
-            if not raw:
+        def _fence(sec: GeneReviewSection | None, key: str) -> FencedGeneReviewSection | None:
+            if sec is None:
                 return None
-            return fence_section_prose(
-                GeneReviewSection(**raw), doc_id=doc_id, record_path=f"section:{key}"
-            )
+            return fence_section_prose(sec, doc_id=doc_id, record_path=f"section:{key}")
 
         return GeneReview(
             gene_symbol=gene_symbol.upper(),
@@ -181,10 +214,8 @@ class GeneReviewService:
             diagnosis=_fence(diagnosis, "diagnosis"),
             management=_fence(management, "management"),
             other_sections={
-                k: fence_section_prose(
-                    GeneReviewSection(**v), doc_id=doc_id, record_path=f"section:{k}"
-                )
-                for k, v in scraped_data.items()
+                k: fence_section_prose(sec, doc_id=doc_id, record_path=f"section:{k}")
+                for k, sec in sections.items()
             },
         )
 
@@ -200,6 +231,7 @@ class GeneReviewService:
             include_abstract=include_abstract,
             include_links=include_links,
             include_fulltext=include_fulltext,
+            refuse_incomplete=True,
         )
 
     async def _get_genereview_comprehensive_impl(
@@ -210,9 +242,11 @@ class GeneReviewService:
         include_fulltext: bool = True,
         *,
         chapter: ChapterRow | None = None,
+        refuse_incomplete: bool = False,
     ) -> GeneReview:
         """Fetch all available data for a GeneReview."""
         # Kept on the (cached) result: a cache hit reports this fetch, not its read.
+        incomplete = False
         fetched_at = datetime.now(UTC).isoformat()
         if chapter is not None:
             # Authoritative corpus resolution (issue #106 D1): honour the resolved
@@ -262,6 +296,7 @@ class GeneReviewService:
                         publication_date=abstract_result.get("publication_date", ""),
                     )
             except Exception as e:
+                incomplete = True
                 logger.warning(
                     "Could not fetch abstract", pmid=pubmed_id, exc_type=type(e).__name__
                 )
@@ -281,6 +316,7 @@ class GeneReviewService:
                         if "ncbi.nlm.nih.gov/books/" in url
                     ]
             except Exception as e:
+                incomplete = True
                 logger.warning("Could not fetch links", pmid=pubmed_id, exc_type=type(e).__name__)
 
         # Fallback to original method if no book URLs found (PMID-keyed).
@@ -306,7 +342,7 @@ class GeneReviewService:
 
         # 4. Get comprehensive full text data if requested
         full_text_data = None
-        sections = {}
+        sections: dict[str, GeneReviewSection] = {}
 
         if include_fulltext:
             try:
@@ -351,12 +387,8 @@ class GeneReviewService:
             try:
                 scraped_data = await self.client.scrape_genereview_book(book_url)
                 if scraped_data and "title" in scraped_data:
-                    scraped_title = scraped_data.pop("title")["content"]
-                    if scraped_title:
-                        title = scraped_title
-                    # Convert remaining sections
-                    for key, section_data in scraped_data.items():
-                        sections[key] = GeneReviewSection(**section_data)
+                    scraped_title, sections = _scraped_title_and_sections(scraped_data)
+                    title = scraped_title or title
             except Exception as e:
                 logger.warning("Basic scraping also failed", exc_type=type(e).__name__)
 
@@ -403,6 +435,10 @@ class GeneReviewService:
             full_text_data=full_text_data,
         )
         review.meta.retrieved_at = fetched_at
+        if include_fulltext and full_text_data is None:
+            incomplete = True
+        if incomplete and refuse_incomplete:
+            raise _IncompleteReviewError(review)
         return review
 
     async def _get_genereview_comprehensive_indexed_impl(
@@ -421,6 +457,7 @@ class GeneReviewService:
             include_links=include_links,
             include_fulltext=include_fulltext,
             chapter=chapter,
+            refuse_incomplete=True,
         )
 
     async def get_genereview_comprehensive_uncached(

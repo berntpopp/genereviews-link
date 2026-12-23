@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import selectors
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from time import monotonic
 
 
@@ -19,6 +19,7 @@ def run_bounded_process(
     pass_fds: tuple[int, ...] = (),
     timeout_seconds: float = 60.0,
     max_output_bytes: int = 4 * 1024 * 1024,
+    env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run without shell while draining both pipes under one total byte/deadline cap."""
     process = subprocess.Popen(  # noqa: S603 - caller supplies an explicit absolute executable
@@ -27,6 +28,7 @@ def run_bounded_process(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         pass_fds=pass_fds,
+        env=env,
     )
     assert process.stdout is not None and process.stderr is not None
     selector = selectors.DefaultSelector()

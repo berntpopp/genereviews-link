@@ -35,6 +35,7 @@ def build_pg_client_command(
     *,
     mounts: tuple[Path, ...] = (),
     network: str = "host",
+    pass_env: tuple[str, ...] = (),
 ) -> list[str]:
     if tool not in PG_TOOLS:
         raise PgClientError(f"unsupported PostgreSQL client tool: {tool}")
@@ -42,6 +43,9 @@ def build_pg_client_command(
         raise PgClientError("PostgreSQL client container must use the reviewed host network")
     command = ["docker", "run", "--rm", "--network", network]
     command.extend(["--user", f"{os.geteuid()}:{os.getegid()}"])
+    for name in pass_env:
+        # By name only: docker copies the value from its own environment.
+        command.extend(["--env", name])
     for path in mounts:
         resolved = path.resolve()
         command.extend(["--volume", f"{resolved}:{resolved}"])

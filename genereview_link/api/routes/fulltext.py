@@ -172,6 +172,8 @@ async def get_fulltext(
 
         result = await client.scrape_genereview_comprehensive(book_url)
 
+        if result.get("upstream_unavailable"):
+            raise upstream_ncbi_unavailable_error("fetch full text")
         if result.get("error"):
             # Do NOT forward result["error"] -- it is upstream-influenceable; the
             # error text is severed at the client and here (fixed message only).

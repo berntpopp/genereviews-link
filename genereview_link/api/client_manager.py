@@ -267,6 +267,7 @@ class ClientManager:
                 start_time = time.time()
 
                 # Use a simple einfo request as health check with shorter timeout
+                await self._rate_limiter.wait_if_needed()
                 response = await client.client.get(
                     f"{client.base_url}/einfo.fcgi",
                     params={"retmode": "json"},

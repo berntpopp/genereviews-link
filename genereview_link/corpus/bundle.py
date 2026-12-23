@@ -12,6 +12,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from genereview_link.db.libpq_env import split_password
+
 
 def _reviewed_migration_digests() -> dict[str, dict[str, str]]:
     """Digest the exact SQL files shipped by this source revision."""
@@ -127,7 +129,8 @@ def pg_dump_to(
         arguments.extend(["--table", table])
     if snapshot is not None:
         arguments.extend(["--snapshot", snapshot])
-    arguments.append(database_url)
+    url_without_password, environment = split_password(database_url)
+    arguments.append(url_without_password)
     from genereview_link.corpus.pg_client import (
         assert_client_server_match,
         build_pg_client_command,
@@ -141,16 +144,22 @@ def pg_dump_to(
     ).stdout.strip()
     server = subprocess.run(  # noqa: S603
         build_pg_client_command(
-            "psql", [database_url, "-At", "-v", "ON_ERROR_STOP=1", "-c", "show server_version_num"]
+            "psql",
+            [url_without_password, "-At", "-v", "ON_ERROR_STOP=1", "-c", "show server_version_num"],
+            pass_env=("PGPASSWORD",),
         ),
         check=True,
+        env=environment,
         capture_output=True,
         text=True,
     ).stdout.strip()
     assert_client_server_match(client, server)
     subprocess.run(  # noqa: S603
-        build_pg_client_command("pg_dump", arguments, mounts=(dump_path.parent,)),
+        build_pg_client_command(
+            "pg_dump", arguments, mounts=(dump_path.parent,), pass_env=("PGPASSWORD",)
+        ),
         check=True,
+        env=environment,
     )
 
 
