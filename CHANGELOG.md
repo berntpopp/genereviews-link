@@ -4,8 +4,11 @@ All notable changes to GeneReviews-Link are documented in this file.
 
 ## [Unreleased]
 
-## [5.5.6] - 2026-12-23
+## [5.5.6] - 2026-12-28
 
+- Pin the maintainer-prebuilt corpus `corpus-data-2026-12-01-r1` (NCBI litarch listing last updated `2026-12-01 02:42:08`): 897 chapters / 41,873 passages (was 896 / 41,816 in `corpus-data-2026-11-12-r1`), freshly ingested and re-embedded. New chapter: NBK626079 (Monogenic Combined Dystonia Overview); none removed.
+- Handle upstream NCBI side-data vs. monthly-tarball skew cleanly by recording post-tarball side-data-only NBK IDs in `source_capture.sidedata_only_chapter_ids` while keeping archive-chapter and side-data union verification fail-closed, and fix offline `huggingface-hub>=2.8` tree-cache / tokenizer revision pinning (#237).
+- Security: eliminate ReDoS in the Ensembl gene-identifier regex and add a production image guard (#236).
 - Security: the restore-role password is no longer on the `pg_restore`, `pg_dump` or `psql` command line, where any user of the host could read it for as long as the process ran. It now goes to the child process as `PGPASSWORD` (#221).
 - Drop the `orjson` dependency (open advisories without a fixed release); log lines are serialized with the standard library.
 - `/metrics` no longer keeps a new time series for every unknown path or made-up HTTP method a caller sends. The MCP app is mounted at `/`, so unknown paths were labelled verbatim.

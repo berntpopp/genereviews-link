@@ -58,9 +58,9 @@ def test_production_seed_contract_preserves_current_pin_and_supports_direct_asse
 
     assert "CORPUS_SEED_PATH" in compose and "CORPUS_DUMP_SHA256" in compose
     assert "corpus-bundle.tar.gz)" in smoke and "corpus.dump)" in smoke
-    assert config["data"]["release_tag"] == "corpus-data-2026-11-12-r1"
+    assert config["data"]["release_tag"] == "corpus-data-2026-12-01-r1"
     assert config["data"]["digest"] == (
-        "sha256:22d7b63a472625d7a373764d3ef177ebccd0c19c18f96c6015d119febf5f4e0b"
+        "sha256:0bbf50a8dac5fee6ded6c95c5dd22d66048f5bc1792009e1e01660b0ae4f2988"
     )
     # The fleet contract forbids unknown keys in `data`; which asset carries the digest
     # and the direct release's control-file digests are this repository's own pin.
@@ -76,10 +76,10 @@ def test_production_seed_contract_preserves_current_pin_and_supports_direct_asse
     assert seed["digest"] == config["data"]["digest"]
     assert seed["asset_name"] == "corpus.dump"
     assert seed["manifest_digest"] == (
-        "sha256:6405909d022b99600895027b3705845c8f7b727cfa7a3968d9332a8dc9620bf6"
+        "sha256:0a4f5caa5a98ec07d170a12863aff443ddc95e69f9d37aa18e7265e1e6d7018d"
     )
     assert seed["checksums_digest"] == (
-        "sha256:1310f27b87b1fbe50ef3b9de3b6ca2afb9474d4342f7cf31220423d381b55d0e"
+        "sha256:dc81b10805f68c860e153e325f2646509625cd4ca8a5bf2de9e24c25cb9bd4f5"
     )
     # Adopted in 5.2.4: the deployment now publishes the GeneFoundry runtime data identity
     # (v1) on /health, so the fleet controller can activate a new data release for it.
