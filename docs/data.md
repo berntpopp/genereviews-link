@@ -284,22 +284,22 @@ make db-migrate                                   # control + data migrations in
 #    side-data files into exactly the layout ingest consumes, and records what it fetched
 #    in snapshot-manifest.json. Re-running resumes: only the tiny listing is refetched
 #    unless upstream moved, a digest no longer holds, or you pass --refresh.
-genereview-link snapshot --dest ~/genereviews-source --acknowledge-terms --genesis
+genereview-link snapshot --dest ~/development/_data/genereviews-source --acknowledge-terms --genesis
 
 # 2a. Ingest, first build of a chain (no prior release exists under this scheme).
 genereview-link ingest --genesis \
-  --archive ~/genereviews-source/gene_NBK1116.tar.gz \
-  --side-data-dir ~/genereviews-source \
-  --source-metadata ~/genereviews-source/source-capture.json
+  --archive ~/development/_data/genereviews-source/gene_NBK1116.tar.gz \
+  --side-data-dir ~/development/_data/genereviews-source \
+  --source-metadata ~/development/_data/genereviews-source/source-capture.json
 
 # 2b. Ingest, every subsequent build: chained to the previous release. Pass the previous
 #     release's published manifest.json to `snapshot` (without --genesis) and it derives
 #     and stages the prior-artifact identity for you.
 genereview-link ingest \
-  --archive ~/genereviews-source/gene_NBK1116.tar.gz \
-  --side-data-dir ~/genereviews-source \
-  --source-metadata ~/genereviews-source/source-capture.json \
-  --prior-manifest ~/genereviews-source/prior-manifest.json
+  --archive ~/development/_data/genereviews-source/gene_NBK1116.tar.gz \
+  --side-data-dir ~/development/_data/genereviews-source \
+  --source-metadata ~/development/_data/genereviews-source/source-capture.json \
+  --prior-manifest ~/development/_data/genereviews-source/prior-manifest.json
 
 make embed                                        # BGE backfill + HNSW index
 make bundle-validate                              # active corpus is publish-ready
