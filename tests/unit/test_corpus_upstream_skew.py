@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import io
 import json
+import sys
 import tarfile
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -159,17 +161,18 @@ def test_validate_sidedata_only_chapter_ids_rejects_malformed(bad_value: object)
 
 
 def test_computation_provenance_passes_allow_patterns_to_snapshot_download(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Populate a fake snapshot dir whose files don't match hashes; we only need to
     # assert snapshot_download receives allow_patterns=sorted(BGE_MODEL_FILES).
     snapshot_dir = tmp_path / "snap"
     snapshot_dir.mkdir()
     mock_download = MagicMock(return_value=str(snapshot_dir))
-    with (
-        patch("huggingface_hub.snapshot_download", mock_download),
-        pytest.raises(RuntimeError, match="file identity mismatch"),
-    ):
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace())
+    monkeypatch.setitem(
+        sys.modules, "huggingface_hub", SimpleNamespace(snapshot_download=mock_download)
+    )
+    with pytest.raises(RuntimeError, match="file identity mismatch"):
         collect_computation_provenance(app_git_sha="a" * 40)
 
     mock_download.assert_called_once_with(
@@ -180,13 +183,17 @@ def test_computation_provenance_passes_allow_patterns_to_snapshot_download(
     )
 
 
-def test_bge_tokenizer_pins_reviewed_model_revision() -> None:
+def test_bge_tokenizer_pins_reviewed_model_revision(monkeypatch: pytest.MonkeyPatch) -> None:
     bge_tokenizer.cache_clear()
     sentinel = object()
     mock_from_pretrained = MagicMock(return_value=sentinel)
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(AutoTokenizer=SimpleNamespace(from_pretrained=mock_from_pretrained)),
+    )
     try:
-        with patch("transformers.AutoTokenizer.from_pretrained", mock_from_pretrained):
-            loaded = bge_tokenizer()
+        loaded = bge_tokenizer()
         assert loaded is sentinel
         mock_from_pretrained.assert_called_once_with(
             BGE_MODEL_NAME, revision=BGE_MODEL_REVISION, use_fast=True
