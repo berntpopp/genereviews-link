@@ -57,11 +57,14 @@ def _fixture_corpus(tmp_path: Path) -> tuple[Path, Path]:
     """One tiny NBK9999-style archive plus its three side-data files."""
     root = tmp_path / "retained"
     root.mkdir()
-    member = tmp_path / "NBK9999.nxml"
-    member.write_text("<article>genesis fixture</article>")
+    member_a = tmp_path / "nine.nxml"
+    member_a.write_text("<article>genesis fixture</article>")
+    member_b = tmp_path / "nine-b.nxml"
+    member_b.write_text("<article>genesis fixture b</article>")
     archive = root / "gene_NBK1116.tar.gz"
     with tarfile.open(archive, "w:gz") as retained:
-        retained.add(member, arcname="NBK9999/NBK9999.nxml")
+        retained.add(member_a, arcname="gene_NBK1116/nine.nxml")
+        retained.add(member_b, arcname="gene_NBK1116/nine-b.nxml")
     _write_side_data(root)
     (root / "file_list.csv").write_bytes(LISTING_ROW)
     return archive, root

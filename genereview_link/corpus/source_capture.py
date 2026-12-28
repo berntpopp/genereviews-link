@@ -11,7 +11,7 @@ import stat
 import tarfile
 import tempfile
 import zlib
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import IO
@@ -141,8 +141,8 @@ def _member_identities(archive: tarfile.TarFile) -> tuple[list[dict[str, object]
     return members, expanded.hexdigest()
 
 
-def archive_content_identities(path: Path) -> tuple[str, str]:
-    """Hash an archive's exact sorted member inventory and expanded regular bytes."""
+def _scan_archive(path: Path) -> tuple[str, str, frozenset[str]]:
+    """Hash an archive's exact sorted member inventory, expanded bytes, and NXML stems."""
     parent_fd: int | None = None
     descriptor: int | None = None
     try:
@@ -173,7 +173,65 @@ def archive_content_identities(path: Path) -> tuple[str, str]:
             os.close(descriptor)
         if parent_fd is not None:
             os.close(parent_fd)
-    return hashlib.sha256(_canonical(members)).hexdigest(), expanded_sha256
+    nxml_stems = frozenset(
+        Path(str(entry["name"])).stem
+        for entry in members
+        if entry.get("type") == "file" and str(entry.get("name", "")).endswith(".nxml")
+    )
+    return hashlib.sha256(_canonical(members)).hexdigest(), expanded_sha256, nxml_stems
+
+
+def archive_content_and_nxml_stems(path: Path) -> tuple[str, str, frozenset[str]]:
+    """Return ``(members_sha256, expanded_sha256, nxml_stems)`` in one bounded scan."""
+    return _scan_archive(path)
+
+
+def archive_content_identities(path: Path) -> tuple[str, str]:
+    """Hash an archive's exact sorted member inventory and expanded regular bytes."""
+    members_sha256, expanded_sha256, _ = _scan_archive(path)
+    return members_sha256, expanded_sha256
+
+
+def resolve_capture_chapter_ids(
+    archive_nxml_stems: Collection[str],
+    short_name_by_nbk: Mapping[str, str],
+) -> tuple[list[str], list[str]]:
+    """Partition side-data NBK IDs into archive-present vs post-tarball side-data-only."""
+    stems = set(archive_nxml_stems)
+    in_archive = sorted(nbk for nbk, short in short_name_by_nbk.items() if short in stems)
+    sidedata_only = sorted(nbk for nbk, short in short_name_by_nbk.items() if short not in stems)
+    return in_archive, sidedata_only
+
+
+def validate_sidedata_only_chapter_ids(value: object, *, chapter_ids: Sequence[str]) -> list[str]:
+    """Validate optional post-tarball side-data-only NBK IDs (sorted, unique, disjoint)."""
+    if (
+        not isinstance(value, list)
+        or not value
+        or value != sorted(set(value))
+        or not all(isinstance(item, str) and re.fullmatch(r"NBK\d+", item) for item in value)
+        or bool(set(value) & set(chapter_ids))
+    ):
+        raise SourceCaptureError(
+            "capture sidedata_only_chapter_ids must be non-empty, sorted, unique, and disjoint"
+        )
+    return [str(item) for item in value]
+
+
+def has_valid_optional_sidedata_skew(source_capture: Mapping[str, object]) -> bool:
+    """Return whether an optional ``sidedata_only_chapter_ids`` field is valid."""
+    if "sidedata_only_chapter_ids" not in source_capture:
+        return True
+    chapter_ids = source_capture.get("chapter_ids")
+    if not isinstance(chapter_ids, list):
+        return False
+    try:
+        validate_sidedata_only_chapter_ids(
+            source_capture["sidedata_only_chapter_ids"], chapter_ids=chapter_ids
+        )
+    except SourceCaptureError:
+        return False
+    return True
 
 
 def _file_identity(path: Path, expected: object, *, label: str) -> None:
@@ -355,7 +413,7 @@ def load_offline_capture(
         not isinstance(value, dict)
         or value.get("format") != "genereviews-offline-source-v1"
         or not set(value) >= CAPTURE_FIELDS
-        or not set(value) <= CAPTURE_FIELDS | {"genesis"}
+        or not set(value) <= CAPTURE_FIELDS | {"genesis", "sidedata_only_chapter_ids"}
     ):
         raise SourceCaptureError("source capture format is invalid")
     listing = value.get("listing")
@@ -437,17 +495,21 @@ def load_offline_capture(
         raise SourceCaptureError("side-data capture set is incomplete")
     if (
         not isinstance(chapter_ids, list)
+        or not chapter_ids
         or chapter_ids != sorted(set(chapter_ids))
-        or not all(
-            isinstance(value, str) and re.fullmatch(r"NBK\d+", value) for value in chapter_ids
-        )
+        or not all(isinstance(item, str) and re.fullmatch(r"NBK\d+", item) for item in chapter_ids)
     ):
         raise SourceCaptureError("capture chapter IDs must be exact, unique, and sorted")
+    claimed_sidedata_only: list[str] | None = None
+    if "sidedata_only_chapter_ids" in value:
+        claimed_sidedata_only = validate_sidedata_only_chapter_ids(
+            value["sidedata_only_chapter_ids"], chapter_ids=chapter_ids
+        )
     if not genesis:
         assert prior_manifest is not None
         _validate_prior_artifact(prior, prior_manifest=prior_manifest)
     _file_identity(archive, archive_identity, label="archive")
-    members_sha256, expanded_sha256 = archive_content_identities(archive)
+    members_sha256, expanded_sha256, nxml_stems = _scan_archive(archive)
     if archive_identity.get("members_sha256") != members_sha256:
         raise SourceCaptureError("archive members_sha256 does not match retained members")
     if archive_identity.get("expanded_sha256") != expanded_sha256:
@@ -464,15 +526,32 @@ def load_offline_capture(
         _file_identity(side_data_dir / name, entry, label=f"side-data {name}")
     from genereview_link.corpus.sidedata import load_sidedata
 
-    mapped_chapter_ids = sorted(load_sidedata(side_data_dir).short_name_by_nbk)
-    if mapped_chapter_ids != chapter_ids:
+    expected_chapter_ids, expected_sidedata_only = resolve_capture_chapter_ids(
+        nxml_stems, load_sidedata(side_data_dir).short_name_by_nbk
+    )
+    if not expected_chapter_ids:
+        raise SourceCaptureError("archive contains no chapters mapped by authoritative side data")
+    if expected_chapter_ids != chapter_ids:
         raise SourceCaptureError("capture chapter IDs do not match the authoritative side mapping")
+    if expected_sidedata_only:
+        if claimed_sidedata_only != expected_sidedata_only:
+            raise SourceCaptureError(
+                "capture sidedata_only_chapter_ids do not match side-data entries absent from archive"
+            )
+    elif claimed_sidedata_only is not None:
+        raise SourceCaptureError(
+            "capture must omit sidedata_only_chapter_ids when all mapped chapters are in archive"
+        )
     return value
 
 
 __all__ = [
     "CAPTURE_FIELDS",
     "SourceCaptureError",
+    "archive_content_and_nxml_stems",
     "archive_content_identities",
+    "has_valid_optional_sidedata_skew",
     "load_offline_capture",
+    "resolve_capture_chapter_ids",
+    "validate_sidedata_only_chapter_ids",
 ]

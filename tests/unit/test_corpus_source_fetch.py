@@ -45,7 +45,7 @@ def _build_archive() -> bytes:
     buffer = io.BytesIO()
     payload = b"<article>NBK9999</article>"
     with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        info = tarfile.TarInfo("NBK9999/NBK9999.nxml")
+        info = tarfile.TarInfo("gene_NBK1116/nine.nxml")
         info.size = len(payload)
         archive.addfile(info, io.BytesIO(payload))
     return buffer.getvalue()

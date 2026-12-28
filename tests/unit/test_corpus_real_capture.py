@@ -73,7 +73,7 @@ def _real_shaped_capture(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
     payload = b"<article>NBK9999</article>"
     archive = root / "gene_NBK1116.tar.gz"
     with tarfile.open(archive, "w:gz") as handle:
-        info = tarfile.TarInfo("NBK9999/NBK9999.nxml")
+        info = tarfile.TarInfo("gene_NBK1116/nine.nxml")
         info.size = len(payload)
         handle.addfile(info, io.BytesIO(payload))
     (root / "GRtitle_shortname_NBKid.txt").write_text("nine\tChapter nine\tNBK9999\t1\n")

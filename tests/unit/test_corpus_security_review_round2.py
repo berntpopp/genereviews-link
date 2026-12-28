@@ -310,10 +310,13 @@ def test_offline_capture_maps_strict_prior_json_errors(tmp_path: Path, raw: byte
 
 def test_offline_capture_binds_exact_retained_files_and_is_not_deleted(tmp_path: Path) -> None:
     archive = tmp_path / "gene_NBK1116.tar.gz"
-    member = tmp_path / "NBK1.nxml"
-    member.write_text("<article>retained</article>")
+    member_one = tmp_path / "one.nxml"
+    member_one.write_text("<article>retained one</article>")
+    member_two = tmp_path / "two.nxml"
+    member_two.write_text("<article>retained two</article>")
     with tarfile.open(archive, "w:gz") as retained:
-        retained.add(member, arcname="NBK1/NBK1.nxml")
+        retained.add(member_one, arcname="gene_NBK1116/one.nxml")
+        retained.add(member_two, arcname="gene_NBK1116/two.nxml")
     side_dir = tmp_path / "side"
     side_dir.mkdir()
     _write_side_data(side_dir)
@@ -394,10 +397,13 @@ def test_offline_capture_rejects_chapter_ids_not_derived_from_retained_mapping(
     tmp_path: Path,
 ) -> None:
     archive = tmp_path / "gene_NBK1116.tar.gz"
-    member = tmp_path / "NBK1.nxml"
-    member.write_text("<article>retained</article>")
+    member_one = tmp_path / "one.nxml"
+    member_one.write_text("<article>retained one</article>")
+    member_two = tmp_path / "two.nxml"
+    member_two.write_text("<article>retained two</article>")
     with tarfile.open(archive, "w:gz") as retained:
-        retained.add(member, arcname="NBK1/NBK1.nxml")
+        retained.add(member_one, arcname="gene_NBK1116/one.nxml")
+        retained.add(member_two, arcname="gene_NBK1116/two.nxml")
     side_dir = tmp_path / "side"
     side_dir.mkdir()
     _write_side_data(side_dir)
