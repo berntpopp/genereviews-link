@@ -76,7 +76,7 @@ verifies nothing while looking like verification is worse than no checksum.
 
 ```bash
 # On the server, once per corpus release (direct, manifest-v4 shape):
-tag=corpus-data-2026-11-12-r1
+tag=corpus-data-2026-12-01-r1
 base="https://github.com/berntpopp/genereviews-link/releases/download/$tag"
 sudo install -d -m 0755 /srv/genefoundry/genereviews-seed
 tmp=$(mktemp -d)
@@ -383,10 +383,10 @@ silent update -- which is exactly why replacing one is never the right move. Cut
 release id instead.
 
 ```bash
-cd genereview-corpus-data-2026-11-12-r1
-gh release create corpus-data-2026-11-12-r1 \
+cd genereview-corpus-data-2026-12-01-r1
+gh release create corpus-data-2026-12-01-r1 \
   --target "$(jq -er .app_git_sha manifest.json)" \
-  --title corpus-data-2026-11-12-r1 \
+  --title corpus-data-2026-12-01-r1 \
   --notes-file release-notes.md \
   corpus.dump manifest.json SHA256SUMS
 ```
@@ -398,7 +398,7 @@ reviewed -- so nobody reading the release page infers a CI build that never happ
 Then verify the published release from scratch, in CI:
 
 ```bash
-gh workflow run verify-corpus-bundle.yml -f release_tag=corpus-data-2026-11-12-r1
+gh workflow run verify-corpus-bundle.yml -f release_tag=corpus-data-2026-12-01-r1
 ```
 
 `verify-corpus-bundle.yml` downloads the three assets, checks them against `SHA256SUMS`,
@@ -422,19 +422,19 @@ it proves the bytes against those digests before they reach the restore sidecar:
 // container-release.json — the fleet contract's `data` block (no other keys are admitted)
 "data": {
   "mode": "restored-database",
-  "release_tag": "corpus-data-2026-11-12-r1",
-  "digest": "sha256:22d7b63a472625d7a373764d3ef177ebccd0c19c18f96c6015d119febf5f4e0b",
+  "release_tag": "corpus-data-2026-12-01-r1",
+  "digest": "sha256:0bbf50a8dac5fee6ded6c95c5dd22d66048f5bc1792009e1e01660b0ae4f2988",
   "schema_compatibility": ["0007_embedding_run_identity"],
   "image_allowlist": ["..."]
 }
 // corpus-release.json — this repository's own pin of WHICH asset carries that digest
 {
   "schema_version": 1,
-  "release_tag": "corpus-data-2026-11-12-r1",
+  "release_tag": "corpus-data-2026-12-01-r1",
   "asset_name": "corpus.dump",
-  "digest": "sha256:22d7b63a472625d7a373764d3ef177ebccd0c19c18f96c6015d119febf5f4e0b",
-  "manifest_digest": "sha256:6405909d022b99600895027b3705845c8f7b727cfa7a3968d9332a8dc9620bf6",
-  "checksums_digest": "sha256:1310f27b87b1fbe50ef3b9de3b6ca2afb9474d4342f7cf31220423d381b55d0e"
+  "digest": "sha256:0bbf50a8dac5fee6ded6c95c5dd22d66048f5bc1792009e1e01660b0ae4f2988",
+  "manifest_digest": "sha256:0a4f5caa5a98ec07d170a12863aff443ddc95e69f9d37aa18e7265e1e6d7018d",
+  "checksums_digest": "sha256:dc81b10805f68c860e153e325f2646509625cd4ca8a5bf2de9e24c25cb9bd4f5"
 }
 ```
 
