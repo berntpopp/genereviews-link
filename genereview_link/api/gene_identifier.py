@@ -18,8 +18,9 @@ from genereview_link.api.errors import FieldError, StructuredHTTPException
 _HGNC_CONVERTIBLE = re.compile(
     r"ENSG[0-9]{11}(?:\.[0-9]+)?|HGNC:[0-9]+|N[MRP]_[0-9]+(?:\.[0-9]+)?", re.IGNORECASE
 )
-# Ensembl transcript/protein or non-human ids: hgnc_resolve_symbol converts none of them.
-_ENSEMBL_OTHER = re.compile(r"ENS[A-Z]*[GTP][0-9]{11}(?:\.[0-9]+)?", re.IGNORECASE)
+# Ensembl transcript/protein or non-human ids (0-10 letter species prefix):
+# hgnc_resolve_symbol converts none of them.
+_ENSEMBL_OTHER = re.compile(r"^ENS[A-Z]{0,10}[GTP][0-9]{11}(?:\.[0-9]+)?$", re.IGNORECASE)
 # HGNC followed by a non-letter (HGNC6407, HGNC:abc): a malformed HGNC id, not a symbol.
 _HGNC_MALFORMED = re.compile(r"HGNC[^A-Za-z].*", re.IGNORECASE | re.DOTALL)
 _NCBI_GENE = re.compile(r"(NCBIGene:)?([0-9]+)", re.IGNORECASE)

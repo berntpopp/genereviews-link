@@ -8,6 +8,7 @@ or a next step that repeats the same input.
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -17,6 +18,7 @@ from fastmcp import Client
 from genereview_link.api.client_manager import get_managed_client
 from genereview_link.api.errors import StructuredHTTPException
 from genereview_link.api.gene_identifier import (
+    _ENSEMBL_OTHER,
     GENE_PATH_PATTERN,
     reject_foreign_gene_identifier,
 )
@@ -193,6 +195,8 @@ async def test_batch_keeps_good_spec_when_sibling_gene_is_not_indexed() -> None:
         "hgnc_6407",
         "ENSP00000256078",
         "ENSMUSG00000030265",
+        "ENSMUST00000030265.1",
+        "ENSCSAVG00000001234",
         "HGNC:\u0666\u0664\u0660\u0667",
     ],
 )
@@ -203,6 +207,22 @@ def test_near_miss_identifier_forms_are_rejected_without_a_converter(value: str)
     assert detail["code"] == "unsupported_gene_identifier"
     assert detail["next_commands"] == []
     assert "hgnc_resolve" not in detail["recovery_hint"]
+
+
+@pytest.mark.parametrize(
+    "adversarial",
+    [
+        "ens" * 5000 + "!",
+        "ENS" + "G" * 5000 + "!",
+        "ENS" + "A" * 5000 + "G00000000001",
+    ],
+)
+def test_ensembl_other_regex_is_linear_on_adversarial_inputs(adversarial: str) -> None:
+    start = time.perf_counter()
+    assert _ENSEMBL_OTHER.search(adversarial) is None
+    assert _ENSEMBL_OTHER.fullmatch(adversarial) is None
+    reject_foreign_gene_identifier("gene", adversarial)
+    assert time.perf_counter() - start < 0.1
 
 
 def test_non_ascii_digits_never_reach_a_converter_call() -> None:
