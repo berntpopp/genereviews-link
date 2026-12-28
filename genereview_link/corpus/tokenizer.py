@@ -12,7 +12,11 @@ from typing import Any
 
 # Re-exported so the ingest pipeline keeps its historical import path. The constants
 # themselves live in retrieval.model_identity, which the serving image actually ships.
-from genereview_link.retrieval.model_identity import BGE_DIM, BGE_MODEL_NAME
+from genereview_link.retrieval.model_identity import (
+    BGE_DIM,
+    BGE_MODEL_NAME,
+    BGE_MODEL_REVISION,
+)
 
 __all__ = ["BGE_DIM", "BGE_MODEL_NAME", *globals().get("__all__", [])]
 BGE_MAX_TOKENS = 512  # model context
@@ -25,7 +29,7 @@ def bge_tokenizer() -> Any:
     """Load BGE WordPiece tokenizer once per process."""
     from transformers import AutoTokenizer
 
-    return AutoTokenizer.from_pretrained(BGE_MODEL_NAME, use_fast=True)
+    return AutoTokenizer.from_pretrained(BGE_MODEL_NAME, revision=BGE_MODEL_REVISION, use_fast=True)
 
 
 def count_tokens(text: str) -> int:

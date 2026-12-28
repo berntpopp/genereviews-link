@@ -19,6 +19,8 @@ from genereview_link.corpus.bundle_provenance import computation_source_revision
 from genereview_link.corpus.computation_validation import validate_computation_provenance
 from genereview_link.corpus.pg_client import is_supported_pg_client_image
 from genereview_link.corpus.postgres_identity import is_supported_pgvector_runtime
+from genereview_link.corpus.source_capture import has_valid_optional_sidedata_skew
+from genereview_link.corpus.source_identity import validate_release_id
 
 MAINTAINER_PREBUILT = "maintainer-prebuilt"
 
@@ -514,6 +516,7 @@ def verify_data_only_bundle_impl(
         source_capture.get("format") != "genereviews-offline-source-v1"
         or not isinstance(content_identity, dict)
         or content_identity.get("chapter_ids") != source_capture.get("chapter_ids")
+        or not has_valid_optional_sidedata_skew(source_capture)
         or content_identity.get("source_archive")
         != {
             "members_sha256": source_capture.get("archive", {}).get("members_sha256")
@@ -525,7 +528,6 @@ def verify_data_only_bundle_impl(
         }
     ):
         raise BundleIntegrityError("manifest.json retained source/content identity is incomplete")
-    from genereview_link.corpus.source_identity import validate_release_id
 
     try:
         validate_release_id(str(metadata["corpus_release_id"]))

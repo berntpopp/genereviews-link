@@ -61,7 +61,12 @@ def collect_computation_provenance(*, app_git_sha: str) -> dict[str, object]:
     from huggingface_hub import snapshot_download
 
     snapshot = Path(
-        snapshot_download(BGE_MODEL_NAME, revision=BGE_MODEL_REVISION, local_files_only=True)
+        snapshot_download(
+            BGE_MODEL_NAME,
+            revision=BGE_MODEL_REVISION,
+            allow_patterns=sorted(BGE_MODEL_FILES),
+            local_files_only=True,
+        )
     )
     actual_files = {
         path.relative_to(snapshot).as_posix(): _sha256(path)

@@ -46,8 +46,9 @@ from genereview_link.corpus.rights_notice import load_rights_notice
 from genereview_link.corpus.source_assets import GENESIS_SOURCE_ASSETS, SOURCE_ASSETS
 from genereview_link.corpus.source_capture import (
     SourceCaptureError,
-    archive_content_identities,
+    archive_content_and_nxml_stems,
     load_offline_capture,
+    resolve_capture_chapter_ids,
 )
 from genereview_link.corpus.source_identity import SIDEDATA_FILES
 from genereview_link.strict_json import StrictJsonError, load_strict_json
@@ -337,22 +338,28 @@ async def fetch_source_snapshot(
     side_identity = {name: _digest(destination / name) for name in SIDEDATA_FILES}
 
     cached = previous.get("archive_content_identities")
+    cached_stems = cached.get("nxml_stems") if isinstance(cached, Mapping) else None
     if (
         isinstance(cached, Mapping)
         and cached.get("sha256") == archive_sha256
         and _SHA256.fullmatch(str(cached.get("members_sha256", "")))
         and _SHA256.fullmatch(str(cached.get("expanded_sha256", "")))
+        and isinstance(cached_stems, list)
+        and all(isinstance(stem, str) for stem in cached_stems)
     ):
         members_sha256 = str(cached["members_sha256"])
         expanded_sha256 = str(cached["expanded_sha256"])
+        nxml_stems: frozenset[str] = frozenset(cached_stems)
     else:
-        members_sha256, expanded_sha256 = archive_content_identities(archive_path)
+        members_sha256, expanded_sha256, nxml_stems = archive_content_and_nxml_stems(archive_path)
 
     from genereview_link.corpus.sidedata import load_sidedata
 
-    chapter_ids = sorted(load_sidedata(destination).short_name_by_nbk)
+    chapter_ids, sidedata_only_chapter_ids = resolve_capture_chapter_ids(
+        nxml_stems, load_sidedata(destination).short_name_by_nbk
+    )
     if not chapter_ids:
-        raise SourceFetchError("upstream side data named no GeneReviews chapters")
+        raise SourceFetchError("upstream side data named no GeneReviews chapters in archive")
 
     prior: dict[str, object] | None = None
     if not genesis:
@@ -389,6 +396,8 @@ async def fetch_source_snapshot(
         "chapter_ids": chapter_ids,
         "prior_artifact": prior,
     }
+    if sidedata_only_chapter_ids:
+        capture["sidedata_only_chapter_ids"] = sidedata_only_chapter_ids
     if genesis:
         capture["genesis"] = True
     _write_exact(destination / CAPTURE_NAME, _canonical(capture))
@@ -409,6 +418,7 @@ async def fetch_source_snapshot(
             "sha256": archive_sha256,
             "members_sha256": members_sha256,
             "expanded_sha256": expanded_sha256,
+            "nxml_stems": sorted(nxml_stems),
         },
         "files": {
             LISTING_NAME: {

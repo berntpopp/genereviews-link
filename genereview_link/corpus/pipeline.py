@@ -21,7 +21,10 @@ from genereview_link.corpus.nxml import extract_primary_gene_symbols
 from genereview_link.corpus.parallel import copy_chapters, copy_passages, parse_pipeline
 from genereview_link.corpus.records import ChapterRecord, PassageRecord
 from genereview_link.corpus.sidedata import load_sidedata
-from genereview_link.corpus.source_capture import load_offline_capture
+from genereview_link.corpus.source_capture import (
+    load_offline_capture,
+    validate_sidedata_only_chapter_ids,
+)
 from genereview_link.corpus.source_identity import SIDEDATA_FILES, validate_source_identity
 from genereview_link.corpus.source_snapshot import admit_offline_source
 from genereview_link.db.identifiers import quote_pg_identifier
@@ -405,7 +408,16 @@ async def _ingest_files(
     sidedata = load_sidedata(sidedata_dir)
     if source_capture is not None:
         expected_ids = source_capture.get("chapter_ids")
-        if expected_ids != sorted(sidedata.short_name_by_nbk):
+        if not isinstance(expected_ids, list):
+            raise ValueError("retained source capture chapter IDs are missing")
+        sidedata_only = (
+            validate_sidedata_only_chapter_ids(
+                source_capture["sidedata_only_chapter_ids"], chapter_ids=expected_ids
+            )
+            if "sidedata_only_chapter_ids" in source_capture
+            else []
+        )
+        if sorted([*expected_ids, *sidedata_only]) != sorted(sidedata.short_name_by_nbk):
             raise ValueError("retained title mapping does not match captured chapter IDs")
     version = await record_corpus_version_start(
         pool,
